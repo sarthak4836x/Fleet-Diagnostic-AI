@@ -45,6 +45,9 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
   const [a3, setA3] = useState('');
   const [showA3, setShowA3] = useState(false);
 
+  // Changing the questions needs the current password, so an open session alone is not enough.
+  const [currentPassword, setCurrentPassword] = useState('');
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -63,6 +66,11 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
     };
     loadCurrentQuestions();
   }, [isOpen, currentUser]);
+
+  // The password is never kept once the modal closes.
+  useEffect(() => {
+    if (!isOpen) setCurrentPassword('');
+  }, [isOpen]);
 
   // Close on Escape key
   useEffect(() => {
@@ -94,6 +102,11 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
       return;
     }
 
+    if (!currentPassword) {
+      setErrorMessage('Enter your current password to save your security questions.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await saveUserSecurityQuestions(
@@ -103,7 +116,8 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
         q2,
         a2,
         q3,
-        a3
+        a3,
+        currentPassword
       );
       setStatusMessage('Security questions saved.');
       onSaved?.();
@@ -284,6 +298,26 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
                   {showA3 ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
+            </div>
+
+            {/* Current password: these answers can reset the password, so changing them needs it */}
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+              <label
+                htmlFor="security-questions-current-password"
+                className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider"
+              >
+                Current Password
+              </label>
+              <input
+                id="security-questions-current-password"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter your current password to confirm"
+                className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-100 font-mono placeholder-slate-600 focus:outline-none focus:border-slate-400"
+                required
+              />
             </div>
 
             <div className="flex items-center justify-between pt-2">

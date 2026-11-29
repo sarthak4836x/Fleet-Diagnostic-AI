@@ -115,6 +115,7 @@ describe('authorisation', () => {
     }
     expect((await call(tech).post('/api/security/pen-test')).status).toBe(403);
     expect((await call(tech).post('/api/python-run', { mode: 'info' })).status).toBe(403);
+    expect((await call(tech).get('/api/python-info')).status).toBe(403);
   });
 
   it('the old x-dev-role header does not grant access', async () => {
@@ -306,6 +307,30 @@ describe('password reset', () => {
     const right = await request(app).post('/api/auth/verify-security-answers').set('X-Forwarded-For', nextIp()).send({ identifier: 'sarthak', answers: ['pune engineering bay', 'patil', 'tata prima'] });
     expect(right.status).toBe(200);
     expect(right.body.resetToken).toBeTruthy();
+  });
+
+  it('security questions: the same answer for every identifier, so it shows neither the account nor its questions', async () => {
+    const custom = {
+      q1: 'What is your assigned corridor radio callsign or dispatch handle?',
+      q2: 'What is your preferred diesel engine platform (e.g. Turbotronn, Cummins, MD1CS018)?',
+      q3: 'What is your confidential personal operator recovery phrase?',
+    };
+    const saved = await call(tech).post('/api/security/save-questions', { ...custom, a1: 'made-up callsign', a2: 'made-up engine', a3: 'made-up phrase', currentPassword: DEMO.technician.pw });
+    expect(saved.status).toBe(200);
+
+    const ask = (identifier: string) => request(app).post('/api/auth/security-questions').set('X-Forwarded-For', nextIp()).send({ identifier });
+    const unknown = await ask('no-such-operator-anywhere');
+    const known = await ask('tech');
+    expect(known.status).toBe(200);
+    expect(known.body.questions).toHaveLength(3);
+    expect(known.body).toEqual(unknown.body);
+    expect(JSON.stringify(known.body)).not.toMatch(/radio callsign|diesel engine platform|recovery phrase/);
+
+    // The signed-in owner still sees their own questions (the setup screen relies on it), and nobody else's.
+    const own = await call(tech).post('/api/auth/security-questions', { identifier: 'tech' });
+    expect(own.body.questions).toEqual([custom.q1, custom.q2, custom.q3]);
+    const other = await call(dev).post('/api/auth/security-questions', { identifier: 'tech' });
+    expect(other.body).toEqual(unknown.body);
   });
 });
 

@@ -1741,10 +1741,58 @@ interface GeminiCallParams {
 // In-memory per-model cooldown timestamps (ms)
 const modelCooldowns: Record<string, number> = {};
 
+// Most results each analysis cache keeps; past this the oldest are evicted first.
+const AI_CACHE_MAX_ENTRIES = 500;
+
+/**
+ * In-memory TTL cache whose size the request cannot grow: keys are kept as SHA-256 digests (fixed size,
+ * however long the snapshot behind them), expired entries are deleted rather than left in place, and at
+ * most `maxEntries` entries are held. Every entry here is given the same TTL, so insertion order is
+ * expiry order and the front of the map is always the oldest.
+ */
+export class BoundedTtlCache<T> {
+  private readonly entries = new Map<string, { data: T; exp: number }>();
+  private readonly maxEntries: number;
+
+  constructor(maxEntries: number) {
+    this.maxEntries = maxEntries;
+  }
+
+  private static digest(key: string): string {
+    return crypto.createHash("sha256").update(key).digest("hex");
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  get(key: string): { data: T; exp: number } | undefined {
+    const id = BoundedTtlCache.digest(key);
+    const entry = this.entries.get(id);
+    if (entry && Date.now() >= entry.exp) {
+      this.entries.delete(id);
+      return undefined;
+    }
+    return entry;
+  }
+
+  set(key: string, entry: { data: T; exp: number }): void {
+    const id = BoundedTtlCache.digest(key);
+    this.entries.delete(id); // a refreshed key moves to the newest position
+    const now = Date.now();
+    for (const [k, e] of this.entries) {
+      // Oldest first: drop what has expired, then enough of the rest to make room for this entry.
+      if (e.exp > now && this.entries.size < this.maxEntries) break;
+      this.entries.delete(k);
+    }
+    this.entries.set(id, entry);
+  }
+}
+
 // In-memory analysis caches to prevent redundant upstream calls
-const diagnosticCache = new Map<string, { data: any; exp: number }>();
-const fuelCache = new Map<string, { data: any; exp: number }>();
-const predictiveCache = new Map<string, { data: any; exp: number }>();
+const diagnosticCache = new BoundedTtlCache<any>(AI_CACHE_MAX_ENTRIES);
+const fuelCache = new BoundedTtlCache<any>(AI_CACHE_MAX_ENTRIES);
+const predictiveCache = new BoundedTtlCache<any>(AI_CACHE_MAX_ENTRIES);
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -1823,8 +1871,17 @@ async function callGeminiWithFailover(
   throw new Error("AI_ENGINE_OFFLINE");
 }
 
+// Express 4 ignores the promise an async handler returns, so anything thrown from inside one (e.g. a
+// heuristic fallback choking on a malformed telemetry field) would become an unhandled rejection and
+// exit the process. Forward it to the central error handler, which answers 500 JSON, instead.
+function forwardAsyncErrors(handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    handler(req, res, next).catch(next);
+  };
+}
+
 // Diagnostic API Endpoint (Protected by Sliding-Window Rate Limiter & Anti-DoS)
-app.post("/api/diagnose", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id), async (req, res) => {
+app.post("/api/diagnose", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id), forwardAsyncErrors(async (req, res) => {
   try {
     const snapshot = req.body;
     if (!snapshot || !snapshot.vehicle_id) {
@@ -1917,10 +1974,10 @@ app.post("/api/diagnose", aiEndpointsRateLimiter, requireFleet, requireFleetVehi
       });
     }
   }
-});
+}));
 
 // Fuel Efficiency Monitoring Endpoint (Rate Limited)
-app.post("/api/fuel-efficiency", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id), async (req, res) => {
+app.post("/api/fuel-efficiency", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id), forwardAsyncErrors(async (req, res) => {
   try {
     const snapshot = req.body;
     if (!snapshot || !snapshot.vehicle_id) {
@@ -2025,7 +2082,7 @@ ${JSON.stringify(snapshot, null, 2)}`;
       });
     }
   }
-});
+}));
 
 // Predictive Maintenance & Historical Trend Analysis Endpoint (Rate Limited)
 app.post(
@@ -2033,7 +2090,7 @@ app.post(
   aiEndpointsRateLimiter,
   requireFleet,
   requireFleetVehicle((r) => r.body?.vehicle_id || r.body?.snapshot?.vehicle_id),
-  async (req, res) => {
+  forwardAsyncErrors(async (req, res) => {
   try {
     const { history, snapshot } = req.body;
     const foundVehicle = (req as AuthedRequest).fleetVehicle;
@@ -2154,11 +2211,11 @@ ${JSON.stringify(activeSnapshot, null, 2)}`;
       });
     }
   }
-  }
+  })
 );
 
 // Technical Workshop Assistant Endpoint (Rate Limited)
-app.post("/api/technical-query", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id || r.body?.snapshot?.vehicle_id), async (req, res) => {
+app.post("/api/technical-query", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id || r.body?.snapshot?.vehicle_id), forwardAsyncErrors(async (req, res) => {
   try {
     const { question, message, prompt, snapshot, diagnosticResult } = req.body;
     const targetQuestion = question || message || prompt;
@@ -2227,10 +2284,10 @@ Provide a concise, practical, technical answer with torque specs, wiring pinout 
       return res.json({ answer: offlineAnswer });
     }
   }
-});
+}));
 
-// Python Engine Info Endpoint
-app.get("/api/python-info", async (_req, res) => {
+// Python Engine Info Endpoint (spawns python3: same throttle and developer_console check as /api/python-run)
+app.get("/api/python-info", pythonEngineRateLimiter, requireDeveloper, async (_req, res) => {
   try {
     const info = await executePythonEngine("info", {});
     res.json({ ok: true, ...info });
@@ -2613,9 +2670,19 @@ app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     // Imported lazily so the production / Vercel bundle doesn't pull in Vite.
-    const { createServer: createViteServer } = await import("vite");
+    const { createServer: createViteServer, normalizePath } = await import("vite");
+    // Vite serves any file under the project root without a session, and the file store keeps
+    // every account and fleet record in <data dir>/auth and the backups in <data dir>/backups
+    // (./data by default), so both are denied. fs.deny entries are picomatch globs matched against
+    // absolute paths: glob characters in the folder path are escaped so they match literally.
+    // Setting fs.deny replaces Vite's defaults, so those are listed first.
+    const denyDir = (dir: string) => `${normalizePath(path.resolve(dir)).replace(/[\\*?[\]{}()!+@|^$"]/g, "\\$&")}/**`;
+    const authDir = path.join(process.env.FLEETDIAG_DATA_DIR || path.join(process.cwd(), "data"), "auth"); // as in server/kvStore.ts
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", denyDir(authDir), denyDir(BACKUP_DIR)] },
+      },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -2628,6 +2695,7 @@ async function startServer() {
   }
 
   // FLEETDIAG_HOST lets the smoke test listen on loopback only; the default is unchanged.
+  // Demo password reset reads it too (otpEnabled in server/auth.ts): keep the two in step.
   const HOST = process.env.FLEETDIAG_HOST || "0.0.0.0";
   app.listen(PORT, HOST, () => {
     console.log(`FleetDiag AI Server running on http://${HOST}:${PORT}`);

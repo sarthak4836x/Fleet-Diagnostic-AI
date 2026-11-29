@@ -20,6 +20,7 @@ import {
   Send,
 } from 'lucide-react';
 import {
+  PRESET_SECURITY_QUESTIONS,
   getResetOptions,
   getUserSecurityQuestions,
   verifySecurityAnswers,
@@ -41,6 +42,13 @@ interface PasswordResetModalProps {
 }
 
 type ResetMethod = 'email' | 'questions';
+
+// The server shows everyone the same three questions (so it never reveals an account or its
+// questions), so the owner picks the ones they chose. The one shown stays on the list even if it isn't a preset.
+const questionChoices = (shown: string): string[] => {
+  const presets = PRESET_SECURITY_QUESTIONS.map((q) => q.text);
+  return shown && !presets.includes(shown) ? [shown, ...presets] : presets;
+};
 
 export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
   isOpen,
@@ -600,7 +608,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 <div>
                   <div className="font-bold">Cryptographic Multi-Question Verification</div>
                   <div className="text-[11px] text-slate-300/90 mt-0.5">
-                    Answer your 3 security questions. Your answers are checked on the server against salted hashes.
+                    Pick the 3 security questions you chose, in the same order, and answer them. Your answers are checked on the server against salted hashes.
                   </div>
                 </div>
               </div>
@@ -617,7 +625,18 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 <span className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-wider">
                   Question 1: Depot & Logistics
                 </span>
-                <p className="text-xs font-mono text-slate-200">{q1}</p>
+                <select
+                  value={q1}
+                  onChange={(e) => setQ1(e.target.value)}
+                  aria-label="Question 1"
+                  className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-400"
+                >
+                  {questionChoices(q1).map((text) => (
+                    <option key={text} value={text}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="password"
                   value={a1}
@@ -633,7 +652,18 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-wider">
                   Question 2: Operator Identity
                 </span>
-                <p className="text-xs font-mono text-slate-200">{q2}</p>
+                <select
+                  value={q2}
+                  onChange={(e) => setQ2(e.target.value)}
+                  aria-label="Question 2"
+                  className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-400"
+                >
+                  {questionChoices(q2).map((text) => (
+                    <option key={text} value={text}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="password"
                   value={a2}
@@ -649,7 +679,18 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 <span className="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-wider">
                   Question 3: Vehicle & Powertrain
                 </span>
-                <p className="text-xs font-mono text-slate-200">{q3}</p>
+                <select
+                  value={q3}
+                  onChange={(e) => setQ3(e.target.value)}
+                  aria-label="Question 3"
+                  className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-400"
+                >
+                  {questionChoices(q3).map((text) => (
+                    <option key={text} value={text}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="password"
                   value={a3}

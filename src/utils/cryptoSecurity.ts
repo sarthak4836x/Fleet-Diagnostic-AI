@@ -33,7 +33,7 @@ async function postJson(url: string, body: unknown) {
   return { ok: res.ok, data };
 }
 
-/** Save the signed-in user's three security questions (hashed server-side). */
+/** Save the signed-in user's three security questions (hashed server-side). Needs the current password. */
 export async function saveUserSecurityQuestions(
   _email: string,
   q1: string,
@@ -41,9 +41,10 @@ export async function saveUserSecurityQuestions(
   q2: string,
   a2: string,
   q3: string,
-  a3: string
+  a3: string,
+  currentPassword: string
 ): Promise<void> {
-  const { ok, data } = await postJson('/api/security/save-questions', { q1, a1, q2, a2, q3, a3 });
+  const { ok, data } = await postJson('/api/security/save-questions', { q1, a1, q2, a2, q3, a3, currentPassword });
   if (!ok) throw new Error(data.error || 'Failed to save security questions.');
 }
 
@@ -58,7 +59,7 @@ export async function getResetOptions(): Promise<{ otp: boolean }> {
   }
 }
 
-/** Fetch the three questions for an account (never the answers). */
+/** Fetch three questions (never the answers): the account's own only for its signed-in owner, the same three for everyone else. */
 export async function getUserSecurityQuestions(identifier: string): Promise<{
   found: boolean;
   q1: string;

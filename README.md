@@ -76,7 +76,7 @@ Copy `.env.example` to `.env`, which git ignores. Never commit real values.
 | `GEMINI_API_KEY` | Optional | Turns on AI diagnostics. Stays on the server. |
 | `VITE_GOOGLE_MAPS_API_KEY` | Optional | Turns on the map. This key reaches the browser, so restrict it by website in Google Cloud. |
 | `TRUST_PROXY` | Behind a proxy | Number of proxies, so rate limits see real visitor addresses. Automatic on Vercel. |
-| `OTP_DEMO_MODE` | Optional | Shows reset codes on screen for local demos. Always off on the live site. |
+| `OTP_DEMO_MODE` | Optional | Set to `true` to show reset codes on screen and give the built-in accounts the public demo security answers, for local demos. Anyone who can reach the server can then reset any account. Locally it also needs `FLEETDIAG_HOST=127.0.0.1`. Always off on the live site. |
 
 ## Deploy to Vercel
 
@@ -115,6 +115,7 @@ Each customer has its own fleet, and people only see the vehicles and data of th
 - Every API route needs a session except sign-in, password reset and the health check. Admin routes also need the developer permission.
 - Accounts lock after 5 wrong attempts, and sign-in and AI routes are rate-limited.
 - Password reset on the live site uses each person's own security questions.
+- Changing your security questions needs your current password, not just a session. Five wrong passwords on that form sign that session out; they never lock sign-in.
 - Requests are checked for size, valid data, prototype pollution and script injection.
 
 The threat model is in [security_spec.md](security_spec.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md); please don't open a public issue.

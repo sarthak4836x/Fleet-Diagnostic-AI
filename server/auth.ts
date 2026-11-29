@@ -108,6 +108,8 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 const RESET_TOKEN_TTL_SECONDS = 10 * 60;
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_QUESTION_ATTEMPTS = 5;
+// Wrong current passwords one session may send to the security-questions form before it is signed out.
+const MAX_REAUTH_ATTEMPTS = 5;
 // Wrong guesses are forgotten 4 minutes after the first one, a minute sooner than the lock lasts.
 // A count that reached the maximum began before the lock it caused, so it has always expired by the
 // time that lock ends, even when every call to clear it failed: a stuck count can never lock the
@@ -149,6 +151,9 @@ const deviceLockKey = (id: string, deviceId: string) => `fleetdiag_user_device_l
 const loginDailyKey = (id: string) => `fleetdiag_user_login_daily_v3:${id}`;
 const deviceDailyKey = (id: string, deviceId: string) => `fleetdiag_user_device_daily_v3:${id}:${deviceId}`;
 const questionDailyKey = (id: string) => `fleetdiag_user_question_daily_v3:${id}`;
+// Wrong current passwords on the security-questions form, counted per session (the account and the
+// second its session was issued), never on the sign-in counters (see the save-questions route).
+const reauthFailsKey = (id: string, sessionIat: number) => `fleetdiag_user_reauth_fails_v3:${id}:${sessionIat}`;
 // Hashed because the file backend maps every character outside [a-zA-Z0-9_-] to "_".
 const loginKey = (identifier: string) =>
   `fleetdiag_user_login_v3:${crypto.createHash("sha256").update(identifier.trim().toLowerCase()).digest("hex")}`;
@@ -168,20 +173,30 @@ export function isLiveDeployment(env: Env = process.env): boolean {
   return env.VERCEL ? env.VERCEL_ENV === "production" : env.NODE_ENV === "production";
 }
 
+/** True when FLEETDIAG_HOST makes server.ts listen on loopback only. Its default, 0.0.0.0, is every address. */
+function isLoopbackHost(host: string | undefined): boolean {
+  const h = (host ?? "").toLowerCase();
+  return h === "localhost" || h === "::1" || /^127(\.\d{1,3}){3}$/.test(h);
+}
+
 /**
- * This prototype has no mail server, so a reset code can only be shown on screen, which hands it to
- * whoever asks. That is fine for a local demo and never acceptable on the live site, so
- * OTP_DEMO_MODE=true cannot turn it on there.
+ * Demo password reset. This prototype has no mail server, so a reset code can only be shown on
+ * screen, and the built-in accounts' demo answers (DEMO_ANSWERS) are public: both hand any account
+ * to whoever asks. So both are off unless OTP_DEMO_MODE=true, and that can't turn them on for the
+ * live site, or for a server of our own that other machines can connect to (it must listen on
+ * loopback). Vercel never listens (see server.ts), so on a preview the flag alone decides.
  */
 export function otpEnabled(env: Env = process.env): boolean {
-  if (isLiveDeployment(env)) return false;
-  return env.OTP_DEMO_MODE ? env.OTP_DEMO_MODE === "true" : true;
+  if (isLiveDeployment(env) || env.OTP_DEMO_MODE !== "true") return false;
+  return Boolean(env.VERCEL) || isLoopbackHost(env.FLEETDIAG_HOST);
 }
 
 const IS_LIVE = isLiveDeployment();
 const OTP_ENABLED = otpEnabled();
 if (IS_LIVE && process.env.OTP_DEMO_MODE === "true") {
   console.warn("[auth] OTP_DEMO_MODE=true is ignored on the live site: reset codes stay off.");
+} else if (!OTP_ENABLED && process.env.OTP_DEMO_MODE === "true") {
+  console.warn("[auth] OTP_DEMO_MODE=true is ignored unless FLEETDIAG_HOST is a loopback address such as 127.0.0.1.");
 }
 
 const ROLE_PERMISSIONS: Record<UserRole, string[]> = Object.fromEntries(
@@ -202,8 +217,8 @@ const DEFAULT_QUESTIONS = [
   "What was the first commercial truck model you operated (e.g. Prima, Signa, LPT)?",
 ];
 
-// Security answers for local demos ONLY. They are never used on the live site, because anyone who can read this code would know them.
-// No passwords live in this file: see seedUsers().
+// Security answers for local demos ONLY. Anyone who can read this code knows them, so they are
+// seeded, and accepted, only while demo reset is on (see otpEnabled). No passwords live in this file: see seedUsers().
 const DEMO_ANSWERS: Record<UserRole, [string, string, string]> = {
   developer: ["Pune Engineering Bay", "Patil", "Tata Prima"],
   fleet_director: ["Interstate Freight Central Operations", "Mehta", "Tata Signa"],
@@ -246,6 +261,12 @@ const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 };
 
 function normalizeAnswer(answer: string): string {
   return answer.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** True for any built-in account's public DEMO_ANSWERS. A store seeded while demo reset was on still holds them. */
+function isDemoAnswerSet(answers: string[]): boolean {
+  const given = answers.map(normalizeAnswer);
+  return Object.values(DEMO_ANSWERS).some((set) => set.every((a, i) => normalizeAnswer(a) === given[i]));
 }
 
 export function hashSecret(secret: string): string {
@@ -315,10 +336,10 @@ function seedUsers(): StoredUser[] {
       permissions: cred.permissions ?? [],
       passwordHash: hashSecret(password),
       passwordVersion: 1,
-      // Live accounts start with no answers; each person sets their own after signing in.
-      securityQuestions: IS_LIVE
-        ? []
-        : DEFAULT_QUESTIONS.map((q, i) => ({ question: q, answerHash: hashSecret(normalizeAnswer(answers[i])) })),
+      // Accounts start with no answers unless demo reset is on; each person sets their own after signing in.
+      securityQuestions: OTP_ENABLED
+        ? DEFAULT_QUESTIONS.map((q, i) => ({ question: q, answerHash: hashSecret(normalizeAnswer(answers[i])) }))
+        : [],
       createdAt: new Date().toISOString(),
     };
     return user;
@@ -577,6 +598,7 @@ function loginLockedResponse(res: Response, until: number) {
 }
 
 const QUESTIONS_LOCKED = "Too many attempts. Try again in a few minutes.";
+const REAUTH_SIGNED_OUT = "Too many wrong passwords, so you have been signed out. Sign in again to change your security questions.";
 
 /** Reads the account's fleet once (when it has one). */
 async function fleetOf(u: StoredUser): Promise<Fleet | null> {
@@ -850,9 +872,13 @@ function clearSessionCookie(req: Request, res: Response) {
   res.setHeader("Set-Cookie", `${SESSION_COOKIE}=; Max-Age=0; ${cookieFlags(req)}`);
 }
 
-async function getSessionUser(req: Request): Promise<StoredUser | null> {
+function sessionToken(req: Request): string | undefined {
   const auth = req.headers.authorization;
-  const token = auth && auth.startsWith("Bearer ") ? auth.slice(7).trim() : parseCookies(req.headers.cookie)[SESSION_COOKIE];
+  return auth && auth.startsWith("Bearer ") ? auth.slice(7).trim() : parseCookies(req.headers.cookie)[SESSION_COOKIE];
+}
+
+async function getSessionUser(req: Request): Promise<StoredUser | null> {
+  const token = sessionToken(req);
   if (!token) return null;
   return verifyToken(token, "session");
 }
@@ -1099,10 +1125,15 @@ export function registerAuthRoutes(app: Express, opts: { rateLimiter: RequestHan
     "/api/auth/security-questions",
     rateLimiter,
     wrap(async (req, res) => {
-      const u = await findUserByLogin(req.body?.identifier);
-      // Default questions for unknown users so the response doesn't reveal whether an account exists.
-      const questions = u && u.securityQuestions.length === 3 ? u.securityQuestions.map((q) => q.question) : DEFAULT_QUESTIONS;
-      return res.json({ questions });
+      // Anyone not signed in gets the same three questions for every identifier, so the answer never
+      // shows whether an account exists or which questions guard it; the reset form lets the owner
+      // pick the ones they chose. Only the signed-in owner, asking about their own account, sees its saved questions.
+      const me = await getSessionUser(req);
+      if (me && me.securityQuestions.length === 3) {
+        const u = await findUserByLogin(req.body?.identifier);
+        if (u && u.id === me.id) return res.json({ questions: me.securityQuestions.map((q) => q.question) });
+      }
+      return res.json({ questions: DEFAULT_QUESTIONS });
     })
   );
 
@@ -1128,7 +1159,10 @@ export function registerAuthRoutes(app: Express, opts: { rateLimiter: RequestHan
         await writeLock(questionLockKey(u.id));
         return res.status(429).json({ error: QUESTIONS_LOCKED });
       }
-      const allMatch = u.securityQuestions.every((q, i) => verifySecret(normalizeAnswer(answers[i]), q.answerHash));
+      // Outside demo reset the public demo answers are wrong answers, even on an account seeded with them.
+      const allMatch =
+        u.securityQuestions.every((q, i) => verifySecret(normalizeAnswer(answers[i]), q.answerHash)) &&
+        (OTP_ENABLED || !isDemoAnswerSet(answers));
       if (!allMatch) {
         // The day count is only added to once the answers are known to be wrong, and is never checked before.
         const daily = await countAttempt(questionDailyKey(u.id), DAILY_COUNT_TTL_SECONDS);
@@ -1177,7 +1211,7 @@ export function registerAuthRoutes(app: Express, opts: { rateLimiter: RequestHan
     rateLimiter,
     wrap(async (req, res) => {
       const me = (req as AuthedRequest).user!;
-      const { q1, a1, q2, a2, q3, a3 } = req.body || {};
+      const { q1, a1, q2, a2, q3, a3, currentPassword } = req.body || {};
       const qs = [q1, q2, q3];
       const as = [a1, a2, a3];
       if (
@@ -1192,8 +1226,39 @@ export function registerAuthRoutes(app: Express, opts: { rateLimiter: RequestHan
         return res.status(400).json({ error: "Answers can't be your badge number, email or name, because other people can see those." });
       }
       if (new Set(qs).size !== 3) return res.status(400).json({ error: "Please choose three different questions." });
+      if (typeof currentPassword !== "string" || !currentPassword) {
+        return res.status(400).json({ error: "Enter your current password to change your security questions." });
+      }
       const u = await getUserById(me.id);
       if (!u) return res.status(404).json({ error: "Account not found." });
+      // The answers lead to a new password, so a session alone (perhaps someone else's, left open on a
+      // shared browser) must not be enough to set them: the current password is needed too. Wrong ones
+      // are counted for this session only, before the check (a parallel burst gets at most
+      // MAX_REAUTH_ATTEMPTS checks), in a count that outlives the session: a session that runs out has
+      // its cookie cleared and is refused here for the rest of its life, even with the right password.
+      // Only a sign-in (which needs the password) gives a new session, and with it new attempts.
+      // The sign-in counters and locks are never read or written here, so strangers' wrong sign-ins
+      // cannot keep the owner from this form, and mistakes here lock nobody out of sign-in.
+      const session = await readToken(sessionToken(req), "session");
+      if (!session || session.uid !== u.id) return res.status(401).json({ error: "Authentication required. Please sign in." });
+      const failsKey = reauthFailsKey(u.id, session.iat);
+      const sessionSecondsLeft = session.exp - Math.floor(Date.now() / 1000);
+      const attempts = await countAttempt(failsKey, sessionSecondsLeft + LOCK_KEY_EXTRA_SECONDS);
+      if (attempts > MAX_REAUTH_ATTEMPTS) {
+        clearSessionCookie(req, res);
+        log("AUTH_LOCKOUT", "WARNING", req, `Security-questions change refused: session of ${u.email} ran out of password attempts`);
+        return res.status(401).json({ error: REAUTH_SIGNED_OUT });
+      }
+      if (!verifySecret(currentPassword, u.passwordHash)) {
+        log("AUTH_FAILURE", "WARNING", req, `Wrong current password on the security-questions form for ${u.email}`);
+        if (attempts >= MAX_REAUTH_ATTEMPTS) {
+          clearSessionCookie(req, res);
+          log("AUTH_LOCKOUT", "WARNING", req, `Session of ${u.email} signed out after repeated wrong passwords on the security-questions form`);
+          return res.status(401).json({ error: REAUTH_SIGNED_OUT });
+        }
+        return res.status(400).json({ error: "Your current password is incorrect." });
+      }
+      await clearCount(failsKey);
       u.securityQuestions = qs.map((q, i) => ({ question: q.trim(), answerHash: hashSecret(normalizeAnswer(as[i])) }));
       await saveUser(u);
       log("AUTH_SUCCESS", "INFO", req, `Security questions updated for ${u.email}`, "Stored as scrypt hashes");

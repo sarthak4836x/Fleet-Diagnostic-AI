@@ -59,6 +59,17 @@ function toDMS(deg: number, isLat: boolean): string {
   return `${degrees}°${minutes}'${seconds}"${direction}`;
 }
 
+// Escape a value for interpolation into an HTML string (Google Maps InfoWindow
+// string content is parsed as HTML, and vehicle fields are user-supplied).
+function escapeHtml(value: unknown): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Get cardinal heading direction
 function getCardinalDirection(heading?: number): string {
   if (heading === undefined) return 'N';
@@ -441,12 +452,12 @@ export const GoogleMapsLiveTracking: React.FC<GoogleMapsLiveTrackingProps> = ({
       const infoWindow = new googleMaps.InfoWindow({
         content: `
           <div style="background:#090d16; color:#f1f5f9; padding:8px 12px; border-radius:8px; font-family:monospace; font-size:12px; border:1px solid #334155;">
-            <div style="font-weight:bold; color:#f59e0b; margin-bottom:4px;">${vehicle.vehicle_id} · ${vehicle.unit_name}</div>
-            ${vehicle.state ? `<div style="color:#38bdf8; font-size:11px; margin-bottom:3px;">State: <b>${vehicle.state}</b></div>` : ''}
-            <div>Driver: <b>${vehicle.driver}</b></div>
-            <div>Speed: <b style="color:#38bdf8;">${liveCoords.speed} KMPH</b> · Heading: <b>${liveCoords.heading}°</b></div>
-            <div>Status: <span style="color:${markerColor}; font-weight:bold;">${status}</span></div>
-            <div style="font-size:10px; color:#94a3b8; margin-top:4px;">${vehicle.coordinates?.route_corridor || 'Commercial Transit Corridor'}</div>
+            <div style="font-weight:bold; color:#f59e0b; margin-bottom:4px;">${escapeHtml(vehicle.vehicle_id)} · ${escapeHtml(vehicle.unit_name)}</div>
+            ${vehicle.state ? `<div style="color:#38bdf8; font-size:11px; margin-bottom:3px;">State: <b>${escapeHtml(vehicle.state)}</b></div>` : ''}
+            <div>Driver: <b>${escapeHtml(vehicle.driver)}</b></div>
+            <div>Speed: <b style="color:#38bdf8;">${escapeHtml(liveCoords.speed)} KMPH</b> · Heading: <b>${escapeHtml(liveCoords.heading)}°</b></div>
+            <div>Status: <span style="color:${markerColor}; font-weight:bold;">${escapeHtml(status)}</span></div>
+            <div style="font-size:10px; color:#94a3b8; margin-top:4px;">${escapeHtml(vehicle.coordinates?.route_corridor || 'Commercial Transit Corridor')}</div>
           </div>
         `,
       });
@@ -511,14 +522,14 @@ export const GoogleMapsLiveTracking: React.FC<GoogleMapsLiveTrackingProps> = ({
         const otherInfoWindow = new googleMaps.InfoWindow({
           content: `
             <div style="background:#090d16; color:#f1f5f9; padding:10px 14px; border-radius:10px; font-family:monospace; font-size:12px; border:1px solid #334155; min-width:210px;">
-              <div style="font-weight:bold; color:#38bdf8; margin-bottom:3px; font-size:13px;">${otherV.vehicle_id} · ${otherV.unit_name}</div>
-              <div style="color:#cbd5e1; font-size:11px; margin-bottom:4px;">${otherV.make_model}</div>
-              ${otherV.state ? `<div style="color:#38bdf8; font-size:11px; margin-bottom:3px;">Region: <b>${otherV.state}</b></div>` : ''}
-              <div style="color:#94a3b8;">Driver: <b style="color:#f1f5f9;">${otherV.driver || otherV.driver_name || 'Fleet Operator'}</b></div>
-              ${otherV.payload ? `<div style="color:#fbbf24; font-size:11px; margin-top:2px;">Load: <b>${otherV.payload}</b></div>` : ''}
-              ${otherV.gvw_tons ? `<div style="color:#94a3b8; font-size:11px;">GVW: <b>${otherV.gvw_tons} Tonnes</b></div>` : ''}
-              <div style="margin-top:4px;">Speed: <b style="color:#38bdf8;">${otherV.telemetry.speed_kmh} km/h</b> · Faults: <b style="color:${hasFaults ? '#f59e0b' : '#10b981'};">${otherV.telemetry.active_dtc_codes.length} active</b></div>
-              <div style="font-size:10px; color:#64748b; margin-top:4px;">${otherV.coordinates?.landmark || otherV.location}</div>
+              <div style="font-weight:bold; color:#38bdf8; margin-bottom:3px; font-size:13px;">${escapeHtml(otherV.vehicle_id)} · ${escapeHtml(otherV.unit_name)}</div>
+              <div style="color:#cbd5e1; font-size:11px; margin-bottom:4px;">${escapeHtml(otherV.make_model)}</div>
+              ${otherV.state ? `<div style="color:#38bdf8; font-size:11px; margin-bottom:3px;">Region: <b>${escapeHtml(otherV.state)}</b></div>` : ''}
+              <div style="color:#94a3b8;">Driver: <b style="color:#f1f5f9;">${escapeHtml(otherV.driver || otherV.driver_name || 'Fleet Operator')}</b></div>
+              ${otherV.payload ? `<div style="color:#fbbf24; font-size:11px; margin-top:2px;">Load: <b>${escapeHtml(otherV.payload)}</b></div>` : ''}
+              ${otherV.gvw_tons ? `<div style="color:#94a3b8; font-size:11px;">GVW: <b>${escapeHtml(otherV.gvw_tons)} Tonnes</b></div>` : ''}
+              <div style="margin-top:4px;">Speed: <b style="color:#38bdf8;">${escapeHtml(otherV.telemetry.speed_kmh)} km/h</b> · Faults: <b style="color:${hasFaults ? '#f59e0b' : '#10b981'};">${escapeHtml(otherV.telemetry.active_dtc_codes.length)} active</b></div>
+              <div style="font-size:10px; color:#64748b; margin-top:4px;">${escapeHtml(otherV.coordinates?.landmark || otherV.location)}</div>
             </div>
           `,
         });

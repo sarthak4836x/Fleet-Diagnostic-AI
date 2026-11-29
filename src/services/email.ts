@@ -1,7 +1,7 @@
 // Password-reset one-time codes.
 //
 // Codes are generated, stored and verified ONLY on the server. This prototype has no
-// mail server, so in development (or with OTP_DEMO_MODE=true) the server returns the
+// mail server, so only with OTP_DEMO_MODE=true (see otpEnabled) the server returns the
 // code and we show it in a simulated inbox. In production the code is never sent to the
 // browser.
 
