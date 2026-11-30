@@ -21,12 +21,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // fallback
     }
-    // Follow the device's appearance setting by default (like macOS / iOS)
-    try {
-      if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'daytime';
-    } catch {
-      // ignore
-    }
+    // Dark is the default; someone who switches to light keeps it (saved above).
     return 'nighttime';
   });
 
