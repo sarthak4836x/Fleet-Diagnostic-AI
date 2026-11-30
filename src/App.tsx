@@ -17,6 +17,7 @@ import { LoginModal } from './components/LoginModal';
 import { ObdConnectionModal } from './components/ObdConnectionModal';
 import { AddVehicleModal } from './components/AddVehicleModal';
 import { FleetRosterPanel } from './components/FleetRosterPanel';
+import FleetOverviewHero from './components/FleetOverviewHero';
 import { DeveloperCommandModal } from './components/DeveloperCommandModal';
 import { FleetsModal } from './components/FleetsModal';
 import { AddStaffModal } from './components/AddUserForm';
@@ -1093,7 +1094,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-amber-400 selection:text-slate-950">
+    <div className="min-h-screen glass-backdrop text-slate-100 flex flex-col selection:bg-amber-400 selection:text-slate-950">
       {/* Google Maps Platform Demo Quota Banner */}
       {isGmpQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
@@ -1147,8 +1148,33 @@ export default function App() {
         onOpenDynamicsHub={handleOpenDynamicsHub}
       />
 
+      {/* Desktop: icon rail on the left; phones use the bottom tab bar */}
+      <div className="flex-1 max-w-[1760px] mx-auto w-full min-w-0 px-4 lg:px-8 flex gap-6">
+      {fleetReady && (
+        <nav className="hidden md:block shrink-0 sticky top-20 self-start mt-5 no-print" aria-label="Sections">
+          <div className="glass-rail glass-card" role="tablist" aria-orientation="vertical">
+            {APP_TABS.map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  id={t.domId}
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  title={t.label}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{t.id === 'fleet' ? `${t.short} (${vehicles.length})` : t.short}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
       {/* Main Content Dashboard */}
-      <main className="flex-1 max-w-[1760px] mx-auto w-full min-w-0 px-4 lg:px-8 pt-3 pb-28 md:pb-12 space-y-5 sm:space-y-6">
+      <main className="flex-1 w-full min-w-0 pt-3 pb-28 md:pb-12 space-y-5 sm:space-y-6">
         {!fleetReady ? (
           <EmptyFleetState
             state={fleetLoad}
@@ -1159,6 +1185,15 @@ export default function App() {
           />
         ) : (
         <>
+        {activeTab === 'all' && (
+          <FleetOverviewHero
+            vehicles={vehicles}
+            selectedVehicleId={selectedVehicleId}
+            onSelectVehicle={handleSelectVehicle}
+            onViewAll={() => setActiveTab('fleet')}
+          />
+        )}
+
         {/* Vehicle title: name on the left, key figures aligned to the right edge of the cards */}
         <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pt-2 sm:pt-4">
           <div className="min-w-0">
@@ -1215,27 +1250,6 @@ export default function App() {
             )}
           </div>
         </section>
-
-        {/* Desktop / tablet: segmented control */}
-        <nav className="hidden md:block sticky top-14 z-40 py-2" aria-label="Sections">
-          <div className="apple-segmented apple-toolbar !border-0" role="tablist">
-            {APP_TABS.map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  id={t.domId}
-                  role="tab"
-                  aria-selected={activeTab === t.id}
-                  onClick={() => setActiveTab(t.id)}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{t.id === 'fleet' ? `${t.label} (${vehicles.length})` : t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
 
         {/* TAB 1: ALL SYSTEMS OVERVIEW */}
         {activeTab === 'all' && (
@@ -1462,6 +1476,7 @@ export default function App() {
         </>
         )}
       </main>
+      </div>
 
       {/* Phone: bottom tab bar */}
       {fleetReady && (

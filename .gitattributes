@@ -6,3 +6,4 @@
 scripts/publish-public.sh export-ignore
 docs/RELEASING.md export-ignore
 docs/superpowers export-ignore
+.claude/ export-ignore

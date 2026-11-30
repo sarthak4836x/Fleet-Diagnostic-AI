@@ -1073,3 +1073,192 @@ html.theme-daytime {
   --color-cyan-100: #0055b3;
   --color-sky-200: #0055b3;
 }
+
+/* ==========================================================================
+   Glass redesign
+   Frosted cards over a soft coloured backdrop, in the style of macOS / iOS.
+   Colours come from the theme tokens above, so dark (default) and light both work.
+   ========================================================================== */
+:root {
+  --glass-fill: color-mix(in srgb, var(--color-slate-900) 62%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 16px 40px rgb(0 0 0 / 0.35);
+  --glow-a: rgb(10 132 255 / 0.22);
+  --glow-b: rgb(100 210 255 / 0.14);
+  --tone-normal: var(--color-emerald-500);
+  --tone-warning: var(--color-amber-500);
+  --tone-critical: var(--color-rose-500);
+  --tone-normal-fg: var(--color-emerald-400);
+  --tone-warning-fg: var(--color-amber-400);
+  --tone-critical-fg: var(--color-rose-400);
+}
+html.theme-daytime {
+  --glass-fill: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.8);
+  --glass-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px rgb(15 23 42 / 0.08);
+  --glow-a: rgb(0 113 227 / 0.16);
+  --glow-b: rgb(90 200 250 / 0.2);
+  --tone-normal-fg: var(--color-emerald-600);
+  --tone-warning-fg: var(--color-amber-600);
+  --tone-critical-fg: var(--color-rose-400);
+}
+
+/* The page backdrop: two soft glows that the glass picks up */
+.glass-backdrop {
+  background:
+    radial-gradient(60rem 40rem at -10% -15%, var(--glow-a), transparent 60%),
+    radial-gradient(55rem 40rem at 110% 105%, var(--glow-b), transparent 60%),
+    var(--color-slate-950);
+  background-attachment: fixed;
+}
+
+.glass-card,
+.bg-slate-900.rounded-2xl,
+.bg-slate-900.rounded-3xl,
+.bg-slate-900\/80.rounded-2xl,
+.bg-slate-900\/80.rounded-3xl,
+.bg-slate-900\/60.rounded-2xl,
+.bg-slate-900\/60.rounded-3xl,
+.apple-card {
+  background-color: var(--glass-fill);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.glass-card {
+  border-radius: 1.625rem;
+}
+/* Cards inside cards stay plain so the blur is not stacked */
+.glass-card .bg-slate-900.rounded-2xl,
+.bg-slate-900.rounded-2xl .bg-slate-900.rounded-2xl,
+.bg-slate-900.rounded-3xl .bg-slate-900.rounded-2xl {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.glass-tile {
+  border-radius: 1.25rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  cursor: pointer;
+}
+.glass-tile:hover {
+  transform: translateY(-3px);
+}
+.glass-tile[aria-pressed="true"] {
+  border-color: var(--color-cyan-400);
+  box-shadow: 0 0 0 1px var(--color-cyan-400), var(--glass-shadow);
+}
+.glass-tile:focus-visible,
+.glass-rail button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-cyan-400) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.glass-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  background-color: color-mix(in srgb, var(--color-cyan-400) 14%, transparent);
+  color: var(--color-cyan-300);
+  font-size: 14px;
+  font-weight: 600;
+}
+html.theme-daytime .glass-link {
+  color: var(--color-cyan-600);
+}
+.glass-link:hover {
+  background-color: color-mix(in srgb, var(--color-cyan-400) 22%, transparent);
+}
+
+/* Status colours: pills, dots, tile icons and the health ring */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.6rem;
+  white-space: nowrap;
+}
+.status-pill[data-tone="normal"] { background: color-mix(in srgb, var(--tone-normal) 16%, transparent); color: var(--tone-normal-fg); }
+.status-pill[data-tone="warning"] { background: color-mix(in srgb, var(--tone-warning) 18%, transparent); color: var(--tone-warning-fg); }
+.status-pill[data-tone="critical"] { background: color-mix(in srgb, var(--tone-critical) 16%, transparent); color: var(--tone-critical-fg); }
+.status-dot { width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; }
+.status-dot[data-tone="normal"] { background: var(--tone-normal); }
+.status-dot[data-tone="warning"] { background: var(--tone-warning); }
+.status-dot[data-tone="critical"] { background: var(--tone-critical); }
+.tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+}
+.tile-icon[data-tone="normal"] { background: color-mix(in srgb, var(--tone-normal) 16%, transparent); color: var(--tone-normal-fg); }
+.tile-icon[data-tone="warning"] { background: color-mix(in srgb, var(--tone-warning) 18%, transparent); color: var(--tone-warning-fg); }
+.tile-icon[data-tone="critical"] { background: color-mix(in srgb, var(--tone-critical) 16%, transparent); color: var(--tone-critical-fg); }
+.ring-track { stroke: color-mix(in srgb, var(--color-slate-500) 20%, transparent); }
+.ring-seg[data-tone="normal"] { stroke: var(--tone-normal); }
+.ring-seg[data-tone="warning"] { stroke: var(--tone-warning); }
+.ring-seg[data-tone="critical"] { stroke: var(--tone-critical); }
+
+.code-chip {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.45rem;
+  background: var(--calm-fill);
+  color: var(--color-slate-100);
+}
+.fault-row:hover {
+  background: color-mix(in srgb, var(--color-cyan-400) 6%, transparent);
+}
+
+/* Desktop icon rail */
+.glass-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: 1.625rem;
+}
+.glass-rail button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 3.75rem;
+  min-height: 3.5rem;
+  padding: 0.4rem 0;
+  border-radius: 1rem;
+  color: var(--color-slate-300);
+  font-size: 10.5px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+.glass-rail button:hover {
+  background-color: var(--calm-fill);
+  color: var(--color-slate-100);
+}
+.glass-rail button[aria-selected="true"] {
+  background-color: var(--color-cyan-500);
+  color: #ffffff;
+}
+.accent-link {
+  color: var(--color-cyan-300);
+}
+html.theme-daytime .accent-link {
+  color: var(--color-cyan-600);
+}
