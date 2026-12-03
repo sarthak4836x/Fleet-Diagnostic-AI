@@ -54,7 +54,7 @@ export const TechnicianCopilot: React.FC<TechnicianCopilotProps> = ({
         }),
       });
 
-      if (await reportIfFleetRefused(res, fleetSession)) return; // the app replaces this panel with the refused view
+      if (await reportIfFleetRefused(res, fleetSession)) return;
       const data = await res.json();
       setMessages((prev) => [
         ...prev,
@@ -78,7 +78,6 @@ export const TechnicianCopilot: React.FC<TechnicianCopilotProps> = ({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-lg flex flex-col h-[480px]">
-      {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
@@ -98,7 +97,6 @@ export const TechnicianCopilot: React.FC<TechnicianCopilotProps> = ({
         </span>
       </div>
 
-      {/* Message scroll container */}
       <div className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
         {messages.map((m, idx) => (
           <div
@@ -136,7 +134,6 @@ export const TechnicianCopilot: React.FC<TechnicianCopilotProps> = ({
         )}
       </div>
 
-      {/* Suggested chips */}
       <div className="pt-2 pb-1">
         <div className="flex items-center gap-1 text-[10px] text-slate-400 mb-1.5 font-mono">
           <HelpCircle className="w-3 h-3 text-amber-400" />
@@ -155,7 +152,6 @@ export const TechnicianCopilot: React.FC<TechnicianCopilotProps> = ({
         </div>
       </div>
 
-      {/* Input box */}
       <form
         onSubmit={(e) => {
           e.preventDefault();

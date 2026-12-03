@@ -3,9 +3,6 @@ import { useEffect } from 'react';
 let lockCount = 0;
 let originalPaddingRight = '';
 
-/**
- * Safely lock the body scroll without corrupting html or body styles.
- */
 export function lockBodyScroll(): void {
   if (typeof document === 'undefined') return;
 
@@ -23,9 +20,6 @@ export function lockBodyScroll(): void {
   lockCount++;
 }
 
-/**
- * Safely unlock the body scroll and restore all native scrolling unconditionally.
- */
 export function unlockBodyScroll(force = false): void {
   if (typeof document === 'undefined') return;
 
@@ -44,10 +38,6 @@ export function unlockBodyScroll(force = false): void {
   }
 }
 
-/**
- * Hook to lock background scrolling when modals or full-screen overlays are active.
- * Restores natural document and body scrolling reliably when closed.
- */
 export function useBodyScrollLock(isLocked: boolean): void {
   useEffect(() => {
     if (!isLocked) return;

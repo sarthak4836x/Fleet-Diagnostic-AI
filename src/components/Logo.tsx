@@ -14,7 +14,6 @@ export const Logo: React.FC<LogoProps> = ({
   textClassName = '',
 }) => {
   const rawId = useId();
-  // Sanitize id for SVG element references
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
 
   const sizeMap = {
@@ -26,7 +25,6 @@ export const Logo: React.FC<LogoProps> = ({
 
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      {/* Precision Vector Emblem */}
       <div
         className={`relative ${sizeMap[size]} shrink-0 transition-transform duration-200 hover:scale-105`}
         title="FleetDiag AI - Commercial Heavy-Duty Telematics & Diagnostics"
@@ -67,7 +65,6 @@ export const Logo: React.FC<LogoProps> = ({
             </filter>
           </defs>
 
-          {/* Hexagonal Shield Outer Contour - Perfectly Centered at x=60 */}
           <polygon
             points="60,10 104,28 104,76 60,110 16,76 16,28"
             fill={`url(#bgGrad_${uid})`}
@@ -76,7 +73,6 @@ export const Logo: React.FC<LogoProps> = ({
             strokeLinejoin="round"
           />
 
-          {/* Inset Precision Boundary Line */}
           <polygon
             points="60,18 96,33 96,72 60,102 24,72 24,33"
             fill="none"
@@ -86,14 +82,12 @@ export const Logo: React.FC<LogoProps> = ({
             strokeDasharray="2 2"
           />
 
-          {/* Aerodynamic Roof Fairing & Air Deflector */}
           <polygon
             points="46,31 74,31 82,41 38,41"
             fill={`url(#truckGrad_${uid})`}
             opacity="0.95"
           />
 
-          {/* Dual Windshield with Center Divider */}
           <polygon
             points="41,44 79,44 82,55 38,55"
             fill="#082f49"
@@ -103,7 +97,6 @@ export const Logo: React.FC<LogoProps> = ({
           />
           <line x1="60" y1="44" x2="60" y2="55" stroke="#38bdf8" strokeWidth="1.2" />
 
-          {/* Heavy-Duty Radiator Grille & Cab Body */}
           <rect
             x="36"
             y="57"
@@ -115,23 +108,19 @@ export const Logo: React.FC<LogoProps> = ({
             strokeWidth="1.2"
           />
 
-          {/* Precision Grille Slats */}
           <line x1="42" y1="61" x2="78" y2="61" stroke="#e0f2fe" strokeWidth="1.4" strokeLinecap="round" opacity="0.9" />
           <line x1="44" y1="65" x2="76" y2="65" stroke="#bae6fd" strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
           <line x1="46" y1="69" x2="74" y2="69" stroke="#7dd3fc" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
 
-          {/* LED Headlights (Left & Right) */}
           <rect x="37" y="60" width="3" height="9" rx="1" fill="#fde047" />
           <rect x="80" y="60" width="3" height="9" rx="1" fill="#fde047" />
 
-          {/* Heavy Commercial Wheels */}
           <circle cx="37" cy="76" r="6" fill="#020617" stroke="#38bdf8" strokeWidth="2" />
           <circle cx="37" cy="76" r="2" fill="#f59e0b" />
 
           <circle cx="83" cy="76" r="6" fill="#020617" stroke="#38bdf8" strokeWidth="2" />
           <circle cx="83" cy="76" r="2" fill="#f59e0b" />
 
-          {/* Real-time CAN-Bus Telemetry Pulse Wave - Fully contained within shield */}
           <path
             d="M26,87 L40,87 L46,80 L52,94 L58,81 L64,91 L70,87 L94,87"
             fill="none"
@@ -142,7 +131,6 @@ export const Logo: React.FC<LogoProps> = ({
             filter={`url(#glow_${uid})`}
           />
 
-          {/* Diagnostic Spark Node */}
           <circle cx="58" cy="81" r="2.2" fill="#fbbf24" filter={`url(#glow_${uid})`} />
           <circle cx="86" cy="27" r="2" fill="#38bdf8" filter={`url(#glow_${uid})`} />
           <circle cx="76" cy="21" r="1.5" fill="#22d3ee" />

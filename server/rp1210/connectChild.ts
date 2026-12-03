@@ -1,8 +1,3 @@
-// Child-process entry: attempts RP1210_ClientConnect then immediately disconnects.
-// Run in isolation because vendor DLLs (managed/.NET) can raise unhandled CLR exceptions
-// that would kill the host process. READ-ONLY: no SendMessage / SendCommand is ever used.
-// Usage: node <loader> connectChild.ts <vendorId> <deviceId> <protocol>
-// Prints one JSON line on stdout: {ok, clientId?|errorCode?, message}
 import { loadRp1210 } from "./api";
 
 async function main(): Promise<void> {

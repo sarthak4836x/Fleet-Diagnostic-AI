@@ -147,7 +147,7 @@ src/services/      Browser code that calls the API
 src/data/          Sample fleet and the fault code catalogue
 python/            Python diagnostics core
 tests/             Unit and API tests
-public/            Icons, app manifest, service worker and the project synopsis PDF
+public/            Icons, app manifest, service worker
 ```
 
 ## Author

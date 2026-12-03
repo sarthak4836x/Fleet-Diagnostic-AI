@@ -194,7 +194,7 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
   const [laborRatePerHour, setLaborRatePerHour] = useState<number>(650);
   const [discountPercent, setDiscountPercent] = useState<number>(5);
   const [includeGst, setIncludeGst] = useState<boolean>(true);
-  const [shopSuppliesRate, setShopSuppliesRate] = useState<number>(4); // 4%
+  const [shopSuppliesRate, setShopSuppliesRate] = useState<number>(4);
   const [appliedSuccess, setAppliedSuccess] = useState<boolean>(false);
 
   const allTasks = useMemo(() => {
@@ -244,7 +244,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
     });
   };
 
-  // Calculations
   const selectedTasks = useMemo(() => {
     return allTasks.filter((t) => selectedTaskIds.includes(t.id));
   }, [allTasks, selectedTaskIds]);
@@ -280,7 +279,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-3.5 sm:p-5 space-y-4 sm:space-y-5 shadow-lg">
-      {/* Header & Mode Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-3 sm:pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -299,7 +297,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
           </p>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             onClick={selectDueOnly}
@@ -322,9 +319,7 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
         </div>
       </div>
 
-      {/* Main Grid: Task Selection (Left 60%) + Quote Summary Card (Right 40%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: Scheduled Service Task Picker */}
         <div className="lg:col-span-7 space-y-2.5">
           <div className="flex items-center justify-between text-xs text-slate-400 font-mono pb-1">
             <span>AVAILABLE SCHEDULED MAINTENANCE TASKS ({allTasks.length})</span>
@@ -389,7 +384,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
                     </div>
                   </div>
 
-                  {/* Task Cost Column */}
                   <div className="text-right shrink-0">
                     <div className="text-xs font-bold font-mono text-slate-100">
                       ₹{task.partsCostInr.toLocaleString('en-IN')}
@@ -400,7 +394,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
               );
             })}
 
-            {/* Custom Task Form */}
             {showCustomTaskForm ? (
               <div className="p-4 bg-slate-950 border border-amber-500/30 rounded-3xl space-y-3 mt-2 shadow-lg animate-in fade-in">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -490,7 +483,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
           </div>
         </div>
 
-        {/* Right Column: Interactive Budget, Rates, and Quote Breakdown */}
         <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-3xl p-4 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -502,9 +494,7 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
               </span>
             </div>
 
-            {/* Adjustable Inputs */}
             <div className="space-y-3 font-sans text-xs">
-              {/* Labor Rate Per Hour */}
               <div>
                 <div className="flex items-center justify-between text-slate-300 mb-1">
                   <label htmlFor="input-labor-rate" className="text-[11px] text-slate-400">Workshop Labor Rate (₹/hr):</label>
@@ -522,7 +512,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
                 />
               </div>
 
-              {/* Fleet Discount Percentage */}
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
                   <label htmlFor="select-fleet-discount" className="block text-[11px] text-slate-400 mb-1">Fleet Corporate Discount:</label>
@@ -555,7 +544,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
                 </div>
               </div>
 
-              {/* GST 18% Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
                 <span className="text-[11px] text-slate-400">Apply GST (18% Commercial Auto Spares & Labor):</span>
                 <button
@@ -572,7 +560,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
               </div>
             </div>
 
-            {/* Financial Itemized Breakdown */}
             <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-3.5 space-y-2 font-mono text-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span>Selected Tasks:</span>
@@ -617,7 +604,6 @@ export const ServiceCostEstimator: React.FC<ServiceCostEstimatorProps> = ({
             </div>
           </div>
 
-          {/* Quick Execution Actions */}
           <div className="pt-2 space-y-2">
             {appliedSuccess && (
               <div className="p-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono text-center flex items-center justify-center gap-1.5">

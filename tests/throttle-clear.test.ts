@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-// Counting works, but deleting an attempt counter fails. The count must not stay at the maximum,
-// or every try after the lock expires (the right password included) would lock the account again.
 const shared = vi.hoisted(() => ({ inner: null as any }));
 vi.mock('../server/kvStore', async () => {
   const actual = await vi.importActual<typeof import('../server/kvStore')>('../server/kvStore');
@@ -37,7 +35,6 @@ describe('when deleting an attempt counter fails', () => {
     for (let i = 0; i < 5; i++) expect((await login('director', `Wrong-${i}-z`)).status).toBe(401);
     expect((await login('director', 'Test-director-1')).status).toBe(429);
 
-    // The lock runs out (its key is gone); the counter's delete failed when the lock was written.
     const crypto = await import('crypto');
     const id = (await shared.inner.get(
       `fleetdiag_user_login_v3:${crypto.createHash('sha256').update('director').digest('hex')}`

@@ -10,7 +10,6 @@ interface TelemetryAlertBannerProps {
 export const TelemetryAlertBanner: React.FC<TelemetryAlertBannerProps> = ({ alerts, onDismiss }) => {
   if (!alerts || alerts.length === 0) return null;
 
-  // Render only the highest priority alert for the banner to avoid screen clutter
   const criticalAlerts = alerts.filter(a => a.type === 'critical');
   const displayAlert = criticalAlerts.length > 0 ? criticalAlerts[0] : alerts[0];
   const isCritical = displayAlert.type === 'critical';

@@ -46,7 +46,6 @@ import { AuthUser, FleetVehicle, SimCondition, VehicleLoadPreset, VehicleSnapsho
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { generateSimulatedObdHex, decodeRawTelematicsPayload } from '../services/obdDecoder';
 import { availableConsoleTab } from '../services/fleetView';
-import { downloadSynopsisPDF } from '../utils/generateSynopsisPDF';
 
 interface DeveloperCommandModalProps {
   isOpen: boolean;
@@ -95,7 +94,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
 }) => {
   useBodyScrollLock(isOpen);
 
-  // Normalize active tab with backwards-compatible aliases
   const getNormalizedTab = (tab?: string) => {
     if (tab === 'obd_live') return 'obd_scanner';
     if (tab === 'simulation') return 'dynamics_hub';
@@ -144,7 +142,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
     },
   ]);
 
-  // Live telemetry parameters derived from vehicle snapshot
   const currentTelemetry = currentSnapshot.telemetry;
   const rpmVal = currentTelemetry.engine_rpm ?? 1400;
   const speedVal = currentTelemetry.speed_kmh ?? 0;
@@ -157,7 +154,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
   const fuelRateVal = currentTelemetry.fuel_rate_lph ?? 28.0;
   const railPressureVal = currentTelemetry.rail_pressure_bar ?? 1600;
 
-  // Compute standard SAE J1979 hex representations
   const rawRpmVal = Math.min(65535, Math.round(rpmVal * 4));
   const rpmHexA = Math.floor(rawRpmVal / 256).toString(16).padStart(2, '0').toUpperCase();
   const rpmHexB = (rawRpmVal % 256).toString(16).padStart(2, '0').toUpperCase();
@@ -181,7 +177,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
     }
   };
 
-  // Local override state for instant hot-injection
   const [overrideRpm, setOverrideRpm] = useState(currentSnapshot.telemetry.engine_rpm);
   const [overrideCoolant, setOverrideCoolant] = useState(currentSnapshot.telemetry.coolant_temp_c);
   const [overrideSpeed, setOverrideSpeed] = useState(currentSnapshot.telemetry.speed_kmh);
@@ -194,20 +189,17 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
   const [customDtcInput, setCustomDtcInput] = useState('');
   const [injectSuccessMessage, setInjectSuccessMessage] = useState<string | null>(null);
 
-  // Interactive Python Engine Testing State
   const [pythonTestMode, setPythonTestMode] = useState<'diagnose' | 'fuel' | 'predictive' | 'query'>('diagnose');
   const [pythonTestRunning, setPythonTestRunning] = useState(false);
   const [pythonTestOutput, setPythonTestOutput] = useState<any>(null);
   const [pythonQuestionInput, setPythonQuestionInput] = useState('what is the torque specification for the NOx sensor?');
 
-  // Backend Security Shield & Firewall State
   const [securityStats, setSecurityStats] = useState<any>(null);
   const [securityAuditEvents, setSecurityAuditEvents] = useState<any[]>([]);
   const [securityLoading, setSecurityLoading] = useState(false);
   const [penTestRunning, setPenTestRunning] = useState(false);
   const [penTestResults, setPenTestResults] = useState<any[] | null>(null);
 
-  // Backup Database & Disaster Recovery State
   const [backupStatus, setBackupStatus] = useState<any>(null);
   const [backupSnapshots, setBackupSnapshots] = useState<any[]>([]);
   const [backupActionLoading, setBackupActionLoading] = useState(false);
@@ -318,7 +310,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
     }
   }, [isOpen, activeTab]);
 
-  // Synchronize state when snapshot or modal visibility changes
   useEffect(() => {
     if (isOpen) {
       setOverrideRpm(currentSnapshot.telemetry.engine_rpm);
@@ -335,7 +326,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Strict Lead Developer Access: Fleet Director does NOT have access!
   const isLeadDeveloper =
     currentUser?.role === 'developer' ||
     Boolean(currentUser?.permissions?.includes('developer_console') && currentUser?.permissions?.includes('change_code'));
@@ -364,7 +354,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
     const currentCodes = currentSnapshot.telemetry.active_dtc_codes || [];
     const extraTelemetry: Partial<TelemetryData> = {};
 
-    // Automatically synchronize realistic sensor states for critical DTCs
     if (trimmed === 'P2463' || trimmed === 'P244B' || trimmed === 'P244B-00') {
       const targetSoot = Math.max(29.4, currentSnapshot.telemetry.soot_level_g || 29.4);
       extraTelemetry.soot_level_g = targetSoot;
@@ -410,7 +399,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-4xl lg:max-w-5xl w-full max-h-[92vh] flex flex-col shadow-[0_0_50px_rgba(6,182,212,0.15)] text-slate-100 animate-in fade-in zoom-in-95 my-auto overflow-hidden"
       >
-        {/* Top Developer Bar */}
         <div className="flex items-start justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-slate-950/90 rounded-t-3xl">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 mt-0.5 shrink-0 rounded-3xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-inner">
@@ -439,7 +427,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
           </button>
         </div>
 
-        {/* ACCESS RESTRICTION: Block Fleet Director & Non-Developers */}
         {!isLeadDeveloper ? (
           <div className="p-8 text-center space-y-4 my-auto">
             <div className="w-14 h-14 rounded-3xl bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center justify-center mx-auto shadow-lg">
@@ -467,7 +454,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
           </div>
         ) : (
           <>
-            {/* Action feedback toast */}
             {injectSuccessMessage && (
               <div className="bg-emerald-500/15 border-b border-emerald-500/30 text-emerald-300 px-4 py-2 text-xs font-mono flex items-center gap-2 animate-in fade-in">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -475,7 +461,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
               </div>
             )}
 
-            {/* Tab Navigation */}
             <div className="flex flex-wrap border-b border-slate-800 bg-slate-950/50 px-4 sm:px-6 gap-2 pt-2 text-[10px] sm:text-xs font-mono">
               <button
                 id="dev-modal-tab-obd-scanner"
@@ -585,12 +570,9 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
           </>
         )}
 
-        {/* Modal Body */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5">
-          {/* TAB 1: OBD TELEMATICS SCANNER */}
           {(activeTab === 'obd_scanner' || (activeTab as string) === 'obd_live') && (
             <div className="space-y-4">
-              {/* Header Context Bar with Target Vehicle & Stream Status */}
               <div className="bg-slate-950/90 border border-cyan-500/30 rounded-3xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3.5 shadow-inner overflow-hidden">
                 <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                   <div className="w-9 h-9 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5 sm:mt-0">
@@ -652,7 +634,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
               </div>
 
-              {/* Decoded OBD-II PIDs Grid */}
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
@@ -667,7 +648,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {/* PID 0C: Engine RPM */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-cyan-400 font-bold">PID 0C</span>
@@ -695,7 +675,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* PID 05: Coolant Temp */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-amber-400 font-bold">PID 05</span>
@@ -723,7 +702,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* PID 0D: Vehicle Speed */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-emerald-400 font-bold">PID 0D</span>
@@ -752,7 +730,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* PID 11: Engine Load / Throttle */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-sky-400 font-bold">PID 11 / 04</span>
@@ -780,7 +757,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* PID 42: Control Module Voltage */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-purple-400 font-bold">PID 42</span>
@@ -808,7 +784,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* J1939 SPN 94: Common Rail Fuel Pressure */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-teal-400 font-bold">SPN 94</span>
@@ -834,7 +809,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* J1939 SPN 173: Exhaust Gas Temp */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-orange-400 font-bold">SPN 173</span>
@@ -860,7 +834,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* J1939 SPN 3216 / 3719: Aftertreatment & DPF */}
                   <div className="p-3 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-1.5 hover:border-cyan-500/40 transition-colors">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-emerald-400 font-bold">SPN 3216 / 3719</span>
@@ -888,7 +861,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
               </div>
 
-              {/* Live Raw Hexadecimal CAN Frames Stream Terminal: generated frames, so demo fleets only */}
               {canSimulate && (
               <div className="bg-slate-950 border border-slate-800 rounded-3xl overflow-hidden font-mono text-xs">
                 <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-slate-300">
@@ -971,10 +943,8 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
             </div>
           )}
 
-          {/* TAB 2: VEHICLE DYNAMICS & LOAD HUB */}
           {(activeTab === 'dynamics_hub' || (activeTab as string) === 'simulation') && (
             <div className="space-y-4">
-              {/* Quick Telemetry Glance Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-950/80 rounded-3xl border border-slate-800 text-xs font-mono">
                 <div className="flex flex-col">
                   <span className="text-[10px] text-slate-400">PID 0C (RPM)</span>
@@ -1042,14 +1012,12 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 )}
 
-                {/* Driving Profiles Grid */}
                 {canSimulate && (
                   <div>
                     <label className="block text-xs font-mono text-slate-400 uppercase tracking-wider mb-2.5">
                       Select Active Terrain & Powertrain Condition:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {/* Hill Climb */}
                       <button
                         onClick={() => onSelectSimCondition('hill_climb')}
                         className={`p-3 rounded-3xl border text-left transition-all ${
@@ -1072,7 +1040,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                         </p>
                       </button>
 
-                      {/* Highway Cruise */}
                       <button
                         onClick={() => onSelectSimCondition('cruise')}
                         className={`p-3 rounded-3xl border text-left transition-all ${
@@ -1095,7 +1062,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                         </p>
                       </button>
 
-                      {/* Overheat */}
                       <button
                         onClick={() => onSelectSimCondition('overheat')}
                         className={`p-3 rounded-3xl border text-left transition-all ${
@@ -1118,7 +1084,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                         </p>
                       </button>
 
-                      {/* Traffic */}
                       <button
                         onClick={() => onSelectSimCondition('traffic')}
                         className={`p-3 rounded-3xl border text-left transition-all ${
@@ -1144,7 +1109,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 )}
 
-                {/* Automatic Incline Meter (Read-only, Automatic Sensor) */}
                 <div className="pt-3 border-t border-slate-800 space-y-2.5">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-2">
@@ -1163,7 +1127,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Visual Inclinometer Bar */}
                   <div className="p-3 bg-slate-900/80 rounded-3xl border border-slate-800 space-y-2">
                     <div className="flex items-center justify-between text-[11px] text-slate-400">
                       <span>CAN-Bus Telemetry: SPN 5217 (Pitch Angle)</span>
@@ -1199,7 +1162,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 </div>
 
-                {/* Vehicle Load Emulator Section */}
                 <div className="pt-3 border-t border-slate-800 space-y-3">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-2">
@@ -1219,7 +1181,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Load Presets */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button
                       type="button"
@@ -1278,7 +1239,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </button>
                   </div>
 
-                  {/* Weight Slider */}
                   {onUpdateVehicleLoad && (
                     <div className="space-y-1.5 pt-1">
                       <input
@@ -1299,7 +1259,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   )}
 
-                  {/* Realtime Impact Summary */}
                   <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-900/90 rounded-2xl border border-slate-800 text-center text-[10px] font-mono">
                     <div>
                       <div className="text-slate-400">Air Bellows</div>
@@ -1325,7 +1284,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
             </div>
           )}
 
-          {/* TAB 2: LIVE TELEMETRY OVERRIDE */}
           {activeTab === 'telemetry_override' && (
             <form onSubmit={handleApplyTelemetryOverride} className="space-y-4">
               <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-4 space-y-4">
@@ -1466,7 +1424,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
             </form>
           )}
 
-          {/* TAB 3: ECU FAULT INJECTOR */}
           {activeTab === 'dtc_injector' && (
             <div className="space-y-4">
               <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-4 space-y-4">
@@ -1488,7 +1445,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </button>
                 </div>
 
-                {/* Quick Presets */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                   <button
                     type="button"
@@ -1599,7 +1555,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </button>
                 </div>
 
-                {/* Custom Code Input */}
                 <div className="flex gap-2 pt-2 border-t border-slate-800">
                   <input
                     type="text"
@@ -1619,7 +1574,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </button>
                 </div>
 
-                {/* Active codes list */}
                 <div className="pt-2">
                   <span className="text-xs text-slate-400 font-mono">Currently Active on CAN-Bus:</span>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -1641,7 +1595,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
             </div>
           )}
 
-          {/* TAB 4: MANAGE ALL FLEETS */}
           {activeTab === 'fleet_manager' && (
             <div className="space-y-4">
               <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-4 space-y-3">
@@ -1713,7 +1666,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
             </div>
           )}
 
-          {/* TAB 5: PYTHON DIAGNOSTIC CORE ENGINE */}
           {activeTab === 'python_runtime' && (
             <div className="space-y-4">
               <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-5 space-y-4 font-mono">
@@ -1740,7 +1692,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 </div>
 
-                {/* Microservice Architecture Specs */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-2xl">
                     <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Diagnostic Module</span>
@@ -1764,7 +1715,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 </div>
 
-                {/* Active Vehicle Pipeline Diagnostics */}
                 <div className="p-4 bg-slate-900/50 border border-slate-800 rounded-2xl space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-200">Active Snapshot Input Pipeline ({currentVehicleId}):</span>
@@ -1799,7 +1749,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </pre>
                 </div>
 
-                {/* Live Python Interactive Testing Console */}
                 <div className="p-4 bg-slate-900/70 border border-cyan-500/30 rounded-2xl space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -1891,43 +1840,12 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   )}
                 </div>
-
-                {/* Project Synopsis PDF Document Card */}
-                <div className="p-4 bg-gradient-to-r from-cyan-950/40 via-slate-900/60 to-slate-950 border border-cyan-500/40 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center justify-center shrink-0 mt-0.5">
-                      <FileCode className="w-5 h-5 text-cyan-400" />
-                    </div>
-                    <div>
-                      <h5 className="text-xs font-bold text-white flex items-center gap-2">
-                        Official Project Synopsis Document (PDF)
-                        <span className="px-1.5 py-0.2 rounded-md bg-cyan-500/20 text-cyan-300 text-[9px] font-mono font-bold">
-                          v3.8 SPEC
-                        </span>
-                      </h5>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        Two-page comprehensive technical synopsis covering SAE J1939 telematics, dual Python/Node engine architecture, DPF backpressure physics, and ROI metrics.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={() => downloadSynopsisPDF()}
-                      className="px-4 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
-                    >
-                      <FileCode className="w-3.5 h-3.5" />
-                      <span>Download Project Synopsis (PDF)</span>
-                    </button>
-                  </div>
-                </div>
               </div>
             </div>
           )}
 
-          {/* TAB 7: BACKEND SECURITY SHIELD & FIREWALL */}
           {activeTab === 'security_shield' && (
             <div className="space-y-5 animate-in fade-in">
-              {/* Header Status Banner */}
               <div className="bg-gradient-to-r from-emerald-950/60 via-slate-900 to-slate-950 border border-emerald-500/40 rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_0_30px_rgba(16,185,129,0.15)]">
                 <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                   <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
@@ -1959,7 +1877,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
               </div>
 
-              {/* Threat Telemetry Counters */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-500/30">
                   <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Threats Defended</div>
@@ -2003,7 +1920,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
               </div>
 
-              {/* LIVE PENETRATION TESTING SUITE */}
               <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
                   <div>
@@ -2025,7 +1941,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </button>
                 </div>
 
-                {/* Penetration Test Results Display */}
                 {penTestResults && penTestResults.length > 0 ? (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between text-xs font-mono bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2 text-emerald-300">
@@ -2072,7 +1987,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 )}
               </div>
 
-              {/* 8 ACTIVE DEFENSE LAYERS GRID */}
               <div className="space-y-3">
                 <h5 className="text-xs sm:text-sm font-bold text-white font-mono flex items-center gap-2">
                   <Layers className="w-4 h-4 text-cyan-400" />
@@ -2178,7 +2092,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
               </div>
 
-              {/* SECONDARY BACKUP DATABASE & DISASTER RECOVERY MATRIX */}
               <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
                   <div className="flex items-start gap-3">
@@ -2242,7 +2155,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 </div>
 
-                {/* Action Feedback Banner */}
                 {backupMessage && (
                   <div className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-4 py-2.5 rounded-2xl text-xs font-mono flex items-center gap-2 animate-in fade-in">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -2250,9 +2162,7 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 )}
 
-                {/* Primary vs Secondary Redundancy Overview Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {/* Primary DB Card */}
                   <div className={`p-3.5 rounded-2xl border ${
                     backupStatus?.failoverActive
                       ? 'bg-rose-950/20 border-rose-500/40'
@@ -2282,7 +2192,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Secondary Hot-Standby Backup DB Card */}
                   <div className="p-3.5 rounded-2xl bg-slate-900 border border-emerald-500/30 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-white font-mono flex items-center gap-1.5">
@@ -2304,7 +2213,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Failover Routing Engine Card */}
                   <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-white font-mono flex items-center gap-1.5">
@@ -2327,7 +2235,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                   </div>
                 </div>
 
-                {/* Point-in-Time Backup Snapshots Archive Table */}
                 <div className="space-y-2 pt-2 border-t border-slate-800">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-white font-mono flex items-center gap-1.5">
@@ -2382,7 +2289,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
                 </div>
               </div>
 
-              {/* REAL-TIME SECURITY AUDIT LOG FEED */}
               <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                   <div className="flex items-center gap-2">
@@ -2444,7 +2350,6 @@ export const DeveloperCommandModal: React.FC<DeveloperCommandModalProps> = ({
           )}
         </div>
 
-        {/* Modal Footer */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-950/80 rounded-b-3xl text-xs font-mono">
           <div className="flex items-center gap-2 text-slate-400">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>

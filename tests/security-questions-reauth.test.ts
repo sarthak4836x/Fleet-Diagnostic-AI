@@ -9,13 +9,8 @@ import app from '../server';
 import { createAccount, isEmailTaken } from '../server/auth';
 import { DEMO_FLEET_ID } from '../server/fleetStore';
 
-// The security answers can reset the password, so changing them needs the current password, not
-// just a session (which may be someone else's, left open on a shared browser). Wrong passwords on
-// that form are limited per session and never touch the sign-in counters or locks.
-
 const WORKSPACE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// The app is served on loopback only, by a server this file starts and stops.
 let server: http.Server;
 let serverPort = 0;
 
@@ -48,7 +43,6 @@ function setCookies(res: request.Response): string[] {
 }
 const clearsSession = (res: request.Response) => setCookies(res).some((c) => c.startsWith('fd_session=;') && /Max-Age=0/.test(c));
 
-/** Signs in from a browser with no known-device cookie and returns the session cookie, as `name=value`. */
 async function signIn(identifier: string, password: string): Promise<string> {
   const res = await post('/api/auth/login', { identifier, password });
   expect(res.status).toBe(200);
@@ -57,7 +51,6 @@ async function signIn(identifier: string, password: string): Promise<string> {
   return session!.split(';')[0];
 }
 
-/** A fresh account of its own, so a test never depends on what earlier tests did. */
 async function freshAccount(tag: string) {
   const { user, temporaryPassword } = await createAccount({
     name: `Reauth ${tag}`,
@@ -79,14 +72,8 @@ const saveQuestions = (session: string, answers: Record<string, string>, extra: 
 const answersAccepted = async (email: string, a: Record<string, string>) =>
   (await post('/api/auth/verify-security-answers', { identifier: email, answers: [a.a1, a.a2, a.a3] })).status === 200;
 
-/** Waits for the next second: two sign-ins of one account in the same second get the same session token. */
 const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1100));
 
-/**
- * For requests that must be refused: no connection may go anywhere but the loopback server above, and
- * no file outside the workspace (an absolute path elsewhere, a "../" path or a file: URL) may be
- * opened. Either is blocked and recorded, and the caller checks that nothing was.
- */
 function guardRefusedRequests() {
   const blocked: string[] = [];
   const spies: { mockRestore: () => void }[] = [];
@@ -106,7 +93,7 @@ function guardRefusedRequests() {
   );
 
   const outsideWorkspace = (target: unknown): string | null => {
-    if (typeof target === 'number') return null; // an already open descriptor
+    if (typeof target === 'number') return null;
     const s = target instanceof URL ? target.href : Buffer.isBuffer(target) ? target.toString() : String(target);
     if (/^file:/i.test(s) || s.split(/[\\/]+/).includes('..')) return s;
     const rel = path.relative(WORKSPACE_ROOT, path.resolve(s));
@@ -144,7 +131,6 @@ describe('changing security questions', () => {
     const session = await signIn(owner.email, owner.password);
     expect((await saveQuestions(session, OWNER_ANSWERS, { currentPassword: owner.password })).status).toBe(200);
 
-    // Someone who finds the session open tries to put in answers of their own.
     const guard = guardRefusedRequests();
     const missing = await saveQuestions(session, INTRUDER_ANSWERS);
     const empty = await saveQuestions(session, INTRUDER_ANSWERS, { currentPassword: '' });
@@ -160,7 +146,6 @@ describe('changing security questions', () => {
     expect(wrong.body.error).toBe('Your current password is incorrect.');
     expect(clearsSession(wrong)).toBe(false);
 
-    // The intruder's answers cannot reset the password; the owner's still can.
     expect(await answersAccepted(owner.email, INTRUDER_ANSWERS)).toBe(false);
     expect(await answersAccepted(owner.email, OWNER_ANSWERS)).toBe(true);
   });
@@ -172,7 +157,6 @@ describe('changing security questions', () => {
     const guard = guardRefusedRequests();
     const results: request.Response[] = [];
     for (let i = 0; i < 5; i++) results.push(await saveQuestions(session, INTRUDER_ANSWERS, { currentPassword: `${WRONG_PASSWORD}-${i}` }));
-    // The same session, even with the right password, gets no more checks.
     const afterwards = await saveQuestions(session, INTRUDER_ANSWERS, { currentPassword: owner.password });
     guard.restore();
     expect(guard.blocked).toEqual([]);
@@ -188,8 +172,6 @@ describe('changing security questions', () => {
     expect(afterwards.body.error).toBe(SIGNED_OUT);
     expect(clearsSession(afterwards)).toBe(true);
 
-    // Sign-in was never locked, not even for a browser the account has not used before, and the new
-    // session has attempts of its own.
     await nextSecond();
     const fresh = await signIn(owner.email, owner.password);
     expect((await get('/api/auth/me', fresh)).body.user.hasSecurityQuestions).toBe(false);
@@ -202,7 +184,6 @@ describe('changing security questions', () => {
     const owner = await freshAccount('strangers');
     const session = await signIn(owner.email, owner.password);
 
-    // Anyone who knows the email locks sign-in for browsers without a known-device cookie.
     const guard = guardRefusedRequests();
     const strangers: number[] = [];
     for (let i = 0; i < 6; i++) strangers.push((await post('/api/auth/login', { identifier: owner.email, password: `Stranger-${i}-guess` })).status);
@@ -212,7 +193,6 @@ describe('changing security questions', () => {
     expect(strangers).toEqual([401, 401, 401, 401, 401, 429]);
     expect(lockedOut.status).toBe(429);
 
-    // The owner's own session still saves with the right password.
     expect((await saveQuestions(session, OWNER_ANSWERS, { currentPassword: owner.password })).status).toBe(200);
     expect(await answersAccepted(owner.email, OWNER_ANSWERS)).toBe(true);
   });

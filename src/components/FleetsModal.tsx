@@ -29,7 +29,6 @@ export const FleetsModal: React.FC<FleetsModalProps> = ({ isOpen, onClose, activ
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [creating, setCreating] = useState(false);
-  // Held in component state only. While it is set the screen shows nothing else and can't be dismissed by accident.
   const [created, setCreated] = useState<{ heading: string; password: string } | null>(null);
 
   useBodyScrollLock(isOpen);
@@ -124,7 +123,6 @@ export const FleetsModal: React.FC<FleetsModalProps> = ({ isOpen, onClose, activ
     setError(null);
     try {
       await switchActiveFleet(fleet.id);
-      // A full reload also stops any running simulator and drops all per-fleet state.
       window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not switch fleets.');

@@ -111,7 +111,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col text-slate-100 p-6"
       >
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-3xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-400">
@@ -140,7 +139,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
           </button>
         </div>
 
-        {/* Filter and Search Bar */}
         <div className="space-y-3 mb-5">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
@@ -155,7 +153,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
             </div>
           </div>
 
-          {/* Category Tabs */}
           <div className="flex flex-wrap gap-1.5 text-xs font-mono">
             {categories.map((cat) => (
               <button
@@ -173,7 +170,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
           </div>
         </div>
 
-        {/* Sensor Definitions List */}
         <div className="space-y-4 overflow-y-auto pr-1">
           {filteredSensors.map((sensor) => {
             const liveReading = getCurrentSensorValue(sensor.id);
@@ -183,7 +179,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
                 key={sensor.id}
                 className="bg-slate-950/80 border border-slate-800 rounded-3xl p-4 hover:border-slate-700 transition-all space-y-3"
               >
-                {/* Header of card */}
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800/80 pb-2.5">
                   <div>
                     <div className="flex items-center gap-2">
@@ -202,7 +197,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Live Vehicle Value Pill */}
                   {liveReading && (
                     <div className="flex items-center gap-1.5 px-3 py-1 rounded-2xl bg-slate-900 border border-slate-800">
                       <span className="text-[10px] uppercase font-mono text-slate-400">Current Unit Reading:</span>
@@ -230,9 +224,7 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
                   )}
                 </div>
 
-                {/* Threshold Band Definitions Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono">
-                  {/* Nominal Range */}
                   <div className="p-2.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
                     <div className="flex items-center gap-1 text-emerald-400 font-bold mb-1">
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -241,7 +233,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
                     <p className="text-slate-300 font-medium">{sensor.nominalRange}</p>
                   </div>
 
-                  {/* Warning Range */}
                   <div className="p-2.5 rounded-2xl bg-amber-500/5 border border-amber-500/20">
                     <div className="flex items-center gap-1 text-amber-400 font-bold mb-1">
                       <AlertTriangle className="w-3.5 h-3.5" />
@@ -250,7 +241,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
                     <p className="text-slate-300 font-medium">{sensor.warningRange}</p>
                   </div>
 
-                  {/* Critical Range */}
                   <div className="p-2.5 rounded-2xl bg-rose-500/5 border border-rose-500/20">
                     <div className="flex items-center gap-1 text-rose-400 font-bold mb-1">
                       <AlertOctagon className="w-3.5 h-3.5" />
@@ -260,7 +250,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
                   </div>
                 </div>
 
-                {/* Meaning & Failure Impact */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
                   <div>
                     <span className="font-mono font-bold text-slate-400 uppercase text-[10px] block mb-0.5">
@@ -286,7 +275,6 @@ export const SensorDefinitionsModal: React.FC<SensorDefinitionsModalProps> = ({
           )}
         </div>
 
-        {/* Footer */}
         <div className="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-mono text-slate-400">
           <span>Total Defined Telemetric Sensors: {COMPREHENSIVE_SENSOR_DEFINITIONS.length}</span>
           <button

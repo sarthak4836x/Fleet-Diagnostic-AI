@@ -45,7 +45,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
   const [a3, setA3] = useState('');
   const [showA3, setShowA3] = useState(false);
 
-  // Changing the questions needs the current password, so an open session alone is not enough.
   const [currentPassword, setCurrentPassword] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,7 +56,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
     const loadCurrentQuestions = async () => {
       const existing = await getUserSecurityQuestions(currentUser.email);
       if (existing.found) {
-        // A stored question that's no longer offered would leave its dropdown blank.
         const offered = PRESET_SECURITY_QUESTIONS.map((q) => q.text);
         if (offered.includes(existing.q1)) setQ1(existing.q1);
         if (offered.includes(existing.q2)) setQ2(existing.q2);
@@ -67,12 +65,10 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
     loadCurrentQuestions();
   }, [isOpen, currentUser]);
 
-  // The password is never kept once the modal closes.
   useEffect(() => {
     if (!isOpen) setCurrentPassword('');
   }, [isOpen]);
 
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -142,7 +138,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden font-sans my-auto"
       >
-        {/* Header */}
         <div className="px-5 py-4 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-cyan-400/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400">
@@ -167,9 +162,7 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
           </button>
         </div>
 
-        {/* Form Body */}
         <div className="p-6 max-h-[80vh] overflow-y-auto custom-scrollbar-thin">
-          {/* Zero-Plaintext Security Banner */}
           <div className="mb-5 p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-mono flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
             <div>
@@ -195,7 +188,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Question 1 */}
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
               <label className="block text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">
                 Security Question 1 (Depot & Logistics)
@@ -230,7 +222,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
               </div>
             </div>
 
-            {/* Question 2 */}
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
               <label className="block text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider">
                 Security Question 2 (Operator Identity)
@@ -265,7 +256,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
               </div>
             </div>
 
-            {/* Question 3 */}
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
               <label className="block text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">
                 Security Question 3 (Vehicle & Technical)
@@ -300,7 +290,6 @@ export const SecurityQuestionsSetupModal: React.FC<SecurityQuestionsSetupModalPr
               </div>
             </div>
 
-            {/* Current password: these answers can reset the password, so changing them needs it */}
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
               <label
                 htmlFor="security-questions-current-password"

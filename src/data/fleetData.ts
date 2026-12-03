@@ -631,7 +631,6 @@ export const DTC_DATABASE: Record<string, DtcDefinition> = {
   }
 };
 
-// Merge all Tata Motors BSVI DTCs into the central DTC database
 TATA_MOTORS_BSVI_DTC_LIST.forEach((item) => {
   const severityLevel: 'Low' | 'Medium' | 'High' | 'Critical' =
     item.effectOnVehicle.toLowerCase().includes('stop') ||
@@ -663,7 +662,6 @@ TATA_MOTORS_BSVI_DTC_LIST.forEach((item) => {
     schematicNote: item.schematicNote
   };
 
-  // Register both full code (P0192-00) and base code (P0192) if not already set
   DTC_DATABASE[item.code] = definition;
   if (item.baseCode && !DTC_DATABASE[item.baseCode]) {
     DTC_DATABASE[item.baseCode] = {
@@ -673,7 +671,6 @@ TATA_MOTORS_BSVI_DTC_LIST.forEach((item) => {
   }
 });
 
-// Precomputed instant baseline diagnostics for TATA-PRIMA-5530 so app loads with valid data without unwanted initial scan
 export const INITIAL_DIAGNOSTIC_RESULT: DiagnosticResult = {
   health_score: 74,
   status: 'WARNING',

@@ -28,7 +28,6 @@ describe('sign-in identifiers', () => {
     const pw = 'Test-manager-1';
     expect((await loginWith(app, 'David Hayes', pw)).status).toBe(401);
     expect((await loginWith(app, 'FM-3012', pw)).status).toBe(401);
-    // Six wrong tries by name and badge: none of them counts against the account.
     for (let i = 0; i < 3; i++) {
       expect((await loginWith(app, 'david hayes', `wrong-${i}`)).status).toBe(401);
       expect((await loginWith(app, 'fm-3012', `wrong-${i}`)).status).toBe(401);
@@ -62,7 +61,7 @@ describe('fleet membership lookups', () => {
     const counts = await countUsersByFleet([f.id, empty.id, 'flt_demo']);
     expect(counts[f.id]).toBe(2);
     expect(counts[empty.id]).toBe(0);
-    expect(counts.flt_demo).toBe(4); // the seeded staff; the developer belongs to no fleet
+    expect(counts.flt_demo).toBe(4);
     const listed = await listUsersInFleet(f.id);
     expect(listed.map((u) => u.email).sort()).toEqual(['one@counted.example', 'two@counted.example']);
     expect(listed.every((u) => u.fleetId === f.id && u.fleetName === 'Counted Co')).toBe(true);
@@ -123,7 +122,6 @@ describe('migration', () => {
     expect(stored).not.toHaveProperty('otpHash');
     expect(stored).not.toHaveProperty('failedLogins');
 
-    // Change a password through the reset flow.
     const sent = await request(freshApp).post('/api/auth/send-otp').set('X-Forwarded-For', nextIp()).send({ identifier: 'mig-b@example.com' });
     const verified = await request(freshApp).post('/api/auth/verify-otp').set('X-Forwarded-For', nextIp()).send({ identifier: 'mig-b@example.com', code: sent.body.demoOtp });
     expect(verified.status).toBe(200);
@@ -161,9 +159,6 @@ describe('migration', () => {
   });
 });
 
-// ------------------------------------------------------------------
-// Review fixes
-// ------------------------------------------------------------------
 const loginKeyOf = (identifier: string) =>
   `fleetdiag_user_login_v3:${crypto.createHash('sha256').update(identifier.trim().toLowerCase()).digest('hex')}`;
 
@@ -202,7 +197,6 @@ describe('migration failures', () => {
     expect(await freshKv.get('fleetdiag_users_v3_ready')).toBeNull();
     expect(await freshKv.setSize('fleetdiag_user_ids_v3')).toBe(0);
 
-    // The request that hits the bad value fails; once the value is repaired the next one migrates.
     const freshApp = await appOf();
     expect((await loginWith(freshApp, 'sarthak', 'Test-developer-1')).status).toBe(500);
     await freshKv.set('fleetdiag_users_v2', [v2User('usr-fix', 'fix@example.com', 'Fix-Pass-123')]);
@@ -230,7 +224,6 @@ describe('migration failures', () => {
 
   it('the first v2 account keeps a shared sign-in name', async () => {
     const { freshKv, auth, v2User, appOf } = await freshInstance();
-    // The first account reaches 'shared' last in its own list, the second reaches it first.
     await freshKv.set('fleetdiag_users_v2', [
       v2User('usr-first', 'first@example.com', 'First-Pass-1', { aliases: ['f1', 'f2', 'f3', 'shared'] }),
       v2User('usr-second', 'second@example.com', 'Second-Pass-2', { aliases: ['shared'] }),
@@ -249,7 +242,6 @@ describe('migration failures', () => {
     const b = v2User('usr-ib', 'ib@example.com', 'Pass-B-222');
     const c = v2User('usr-ic', 'ic@example.com', 'Pass-C-333', { role: 'developer', fleetId: undefined });
     await freshKv.set('fleetdiag_users_v2', [a, b, c]);
-    // The first run stopped after account A, and A's password was changed before the next run.
     const { failedLogins: _f, lockedUntil: _l, ...aRecord } = a;
     await freshKv.setIfAbsent('fleetdiag_user_v3:usr-ia', { ...aRecord, passwordHash: auth.hashSecret('Changed-Pass-9'), passwordVersion: 2 });
     await freshKv.setIfAbsent(loginKeyOf('ia@example.com'), 'usr-ia');
@@ -308,7 +300,7 @@ describe('sessions and sign-in after the review', () => {
     const known = await calls('dispatch');
     const unknown = await calls('nobody-else@example.com');
     expect(unknown).toEqual(known);
-    expect(known[3]).toBe(2); // the attempt is counted twice: the short count and the day count
+    expect(known[3]).toBe(2);
   });
 
   it('a lock is stored with an expiry a little longer than the lock', async () => {
@@ -333,7 +325,7 @@ describe('sessions and sign-in after the review', () => {
     const { user, temporaryPassword } = await createAccount({ name: 'C', email: 'lock-clear@example.com', role: 'technician', fleetId: f.id });
     for (let i = 0; i < 5; i++) expect((await loginWith(app, user.email, `Wrong-${i}-y`)).status).toBe(401);
     expect((await loginWith(app, user.email, temporaryPassword)).status).toBe(429);
-    await kv.del(`fleetdiag_user_login_lock_v3:${user.id}`); // what reset-password does, wherever it ran
+    await kv.del(`fleetdiag_user_login_lock_v3:${user.id}`);
     expect((await loginWith(app, user.email, temporaryPassword)).status).toBe(200);
   });
 

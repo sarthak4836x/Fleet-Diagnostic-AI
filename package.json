@@ -22,7 +22,6 @@
     "@vitejs/plugin-react": "^5.0.4",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
-    "jspdf": "^4.2.1",
     "koffi": "^3.3.7",
     "lucide-react": "^0.577.0",
     "motion": "^12.23.24",

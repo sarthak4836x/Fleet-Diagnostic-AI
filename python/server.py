@@ -1,9 +1,3 @@
-"""
-FleetDiag AI - Standalone Python Microservice Server
-Built with Python 3 Standard Library (http.server) - zero pip dependencies required.
-Can run standalone: python3 python/server.py --port 8000
-"""
-
 import os
 import sys
 import json
@@ -11,7 +5,6 @@ import argparse
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-# Ensure local python directory is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from telematics_analyzer import evaluate_diagnostics
@@ -21,8 +14,7 @@ from technical_assistant import answer_technical_query
 from gemini_service import query_gemini_rest
 
 
-MAX_BODY_BYTES = 100 * 1024  # reject oversized payloads (memory exhaustion / DoS)
-# Comma-separated list of origins allowed to call this service from a browser.
+MAX_BODY_BYTES = 100 * 1024
 ALLOWED_ORIGINS = {
     o.strip() for o in os.environ.get("PY_ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()
 }
@@ -100,7 +92,7 @@ class DiagnosticApiHandler(BaseHTTPRequestHandler):
 
         try:
             self._dispatch_post(path, body)
-        except Exception as exc:  # never leak stack traces to clients
+        except Exception as exc:
             print(f"[Python Microservice] error handling {path}: {exc}", file=sys.stderr)
             self._send_json_response({"error": "Internal server error"}, 500)
 
@@ -128,7 +120,6 @@ class DiagnosticApiHandler(BaseHTTPRequestHandler):
 
 
 def run_server(port=8000, host="127.0.0.1"):
-    # Bind to localhost by default; pass --host 0.0.0.0 explicitly to expose it.
     server_address = (host, port)
     httpd = HTTPServer(server_address, DiagnosticApiHandler)
     print(f"[Python Microservice] FleetDiag Python Diagnostic Server listening on port {port}")

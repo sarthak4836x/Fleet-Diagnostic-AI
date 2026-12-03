@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-FleetDiag AI Unified Commercial Vehicle Diagnostics Engine
-Unified CLI & IPC dispatcher in Python 3.
-"""
 
 import sys
 import os
@@ -10,7 +6,6 @@ import json
 import argparse
 from typing import Dict, Any
 
-# Ensure local python directory is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from telematics_analyzer import evaluate_diagnostics
@@ -37,7 +32,6 @@ def main():
         print(json.dumps(info, indent=2))
         return
 
-    # Read input payload
     payload_str = args.input.strip()
     if not payload_str:
         payload_str = sys.stdin.read().strip()
@@ -52,7 +46,6 @@ def main():
             sys.exit(1)
 
     if args.mode == "diagnose":
-        # First attempt Python Gemini API if configured, else physics-based rule engine
         snapshot = payload
         ai_res = None
         try:

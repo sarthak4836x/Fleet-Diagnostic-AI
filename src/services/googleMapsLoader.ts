@@ -1,12 +1,8 @@
 /// <reference types="vite/client" />
 import { setOptions, importLibrary } from '@googlemaps/js-api-loader';
 
-// Google Maps Platform browser key. It comes only from the VITE_GOOGLE_MAPS_API_KEY build
-// setting (never hard-coded here). Browser keys are visible to every visitor, so restrict this
-// key to your site's address (HTTP referrer) in Google Cloud Console.
 export const GOOGLE_MAPS_API_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
-// Custom dark industrial tactical theme for commercial fleet telematics
 export const DARK_FLEET_MAP_STYLE: google.maps.MapTypeStyle[] = [
   { elementType: 'geometry', stylers: [{ color: '#0b1320' }] },
   { elementType: 'labels.text.stroke', stylers: [{ color: '#0b1320' }] },
@@ -88,7 +84,6 @@ export const DARK_FLEET_MAP_STYLE: google.maps.MapTypeStyle[] = [
   },
 ];
 
-// High-contrast clean silver & crisp roadway theme for Daytime Workshop bays
 export const DAYLIGHT_WORKSHOP_MAP_STYLE: google.maps.MapTypeStyle[] = [
   { elementType: 'geometry', stylers: [{ color: '#f8fafc' }] },
   { elementType: 'labels.icon', stylers: [{ visibility: 'on' }] },
@@ -160,7 +155,6 @@ let isConfigured = false;
 let loadPromise: Promise<typeof google> | null = null;
 
 export async function loadGoogleMaps(): Promise<typeof google> {
-  // If already fully loaded with Map constructor available, return immediately
   if (
     typeof window !== 'undefined' &&
     window.google?.maps?.Map &&
@@ -169,7 +163,6 @@ export async function loadGoogleMaps(): Promise<typeof google> {
     return window.google;
   }
 
-  // If a load is already active in-flight, return the shared promise
   if (loadPromise) {
     return loadPromise;
   }
@@ -195,13 +188,11 @@ export async function loadGoogleMaps(): Promise<typeof google> {
         importLibrary('routes') as Promise<google.maps.RoutesLibrary>,
       ]);
 
-      // Ensure backward compatibility by assigning required constructors to window.google.maps
       if (typeof window !== 'undefined') {
         const win = window as any;
         win.google = win.google || {};
         win.google.maps = win.google.maps || {};
 
-        // Maps Library
         if (mapsLib) {
           win.google.maps.Map = mapsLib.Map;
           win.google.maps.Polyline = mapsLib.Polyline;
@@ -211,7 +202,6 @@ export async function loadGoogleMaps(): Promise<typeof google> {
           Object.assign(win.google.maps, mapsLib);
         }
 
-        // Marker Library
         if (markerLib) {
           win.google.maps.Marker = markerLib.Marker;
           win.google.maps.AdvancedMarkerElement = markerLib.AdvancedMarkerElement;
@@ -219,13 +209,11 @@ export async function loadGoogleMaps(): Promise<typeof google> {
           Object.assign(win.google.maps, markerLib);
         }
 
-        // Routes Library
         if (routesLib) {
           win.google.maps.DirectionsService = routesLib.DirectionsService;
           win.google.maps.DirectionsRenderer = routesLib.DirectionsRenderer;
         }
 
-        // Core Library
         if (coreLib) {
           win.google.maps.LatLng = coreLib.LatLng;
           win.google.maps.LatLngBounds = coreLib.LatLngBounds;
@@ -235,7 +223,6 @@ export async function loadGoogleMaps(): Promise<typeof google> {
           Object.assign(win.google.maps, coreLib);
         }
 
-        // Double check Map constructor
         if (typeof win.google.maps.Map !== 'function') {
           if (mapsLib && typeof (mapsLib as any).Map === 'function') {
             win.google.maps.Map = (mapsLib as any).Map;
@@ -247,7 +234,6 @@ export async function loadGoogleMaps(): Promise<typeof google> {
 
       return window.google;
     } catch (err) {
-      // Clear loadPromise on error so subsequent attempts can retry
       loadPromise = null;
       throw err;
     }

@@ -86,7 +86,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Fleet Banner & Statistics */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-3.5 sm:p-5 shadow-lg">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div>
@@ -116,7 +115,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
           </div>
         </div>
 
-        {/* Quick Fleet Health Counter Ribbons */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-800/80">
           <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
             <div className="text-[11px] font-mono text-slate-400 uppercase">Total Roster</div>
@@ -165,7 +163,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
         </div>
       </div>
 
-      {/* Search & Filter Controls */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
           <div className="relative w-full sm:w-80">
@@ -198,7 +195,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
           </div>
         </div>
 
-        {/* State / Regional Filter Pills */}
         {availableStates.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs font-mono">
             <span className="text-slate-400 text-[11px] flex items-center gap-1 shrink-0">
@@ -237,7 +233,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
         )}
       </div>
 
-      {/* Vehicle Grid Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
         {filteredVehicles.map((vehicle) => {
           const isSelected = vehicle.vehicle_id === selectedVehicleId;
@@ -254,7 +249,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
               }`}
             >
               <div>
-                {/* Header: ID, Status & Active DTC count */}
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
@@ -273,7 +267,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
                     </div>
                   </div>
 
-                  {/* Status Pill */}
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <span
                       className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
@@ -300,7 +293,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Vehicle Specs & Details */}
                 <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-3 space-y-1.5 font-mono text-xs mb-3">
                   <div className="flex items-start justify-between text-slate-300">
                     <span className="text-slate-400 text-[11px] shrink-0 mr-3">Make / Model:</span>
@@ -365,7 +357,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
                   )}
                 </div>
 
-                {/* Real-time Telemetry Snapshot Preview */}
                 {vehicle.telemetry && (
                   <div className="grid grid-cols-4 gap-1.5 text-center font-mono text-[10px] mb-3">
                     <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-1.5">
@@ -408,7 +399,6 @@ export const FleetRosterPanel: React.FC<FleetRosterPanelProps> = ({
                 )}
               </div>
 
-              {/* Action Buttons */}
               <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2">
                 <button
                   id={`select-unit-btn-${vehicle.vehicle_id}`}

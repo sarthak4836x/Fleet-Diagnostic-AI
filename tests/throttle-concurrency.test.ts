@@ -1,8 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-// A shared store like Upstash: reads answer at once, every write lands 1 s after it is sent (so
-// parallel requests all read before any of them has written), and increment is atomic, as INCR is.
-// kind "redis" makes the server count on the store, as separate instances would.
 vi.mock('../server/kvStore', () => {
   const data = new Map<string, string>();
   const sets = new Map<string, Set<string>>();
@@ -60,7 +57,7 @@ const post = (url: string, body: object) => request(app).post(url).set('X-Forwar
 const login = (identifier: string, password: string) => post('/api/auth/login', { identifier, password });
 
 beforeAll(async () => {
-  await isEmailTaken('nobody@example.com'); // set up the accounts before the races start
+  await isEmailTaken('nobody@example.com');
 });
 
 describe('lockout counters under parallel guesses', () => {
@@ -70,7 +67,6 @@ describe('lockout counters under parallel guesses', () => {
     const right = await login('director', 'Test-director-1');
     expect(right.status).toBe(429);
     expect(right.body.error).toBe('Too many failed attempts. Try again in 5 minutes.');
-    // Another account's counter is untouched.
     expect((await login('manager', 'Test-manager-1')).status).toBe(200);
   });
 

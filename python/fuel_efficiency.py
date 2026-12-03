@@ -1,23 +1,7 @@
-"""
-Commercial Vehicle Heavy-Duty Fuel Efficiency & Powertrain Loss Model
-Written in Python 3 (Standard Library - zero external dependencies)
-"""
-
 from typing import Dict, List, Any
 
 
 def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Computes fuel economy deviations against baseline standard fleet (5.4 km/l).
-    Evaluates:
-    - DPF backpressure restriction losses
-    - Rolling drag penalty from tire inflation
-    - Parasitic cooling fan clutch drag
-    - Continuous engine load and grade climb
-    - BSVI ECU torque derate fuel trims
-    - Idle consumption losses
-    - Financial monthly savings in INR (₹)
-    """
     telemetry = snapshot.get("telemetry", {})
     load = float(telemetry.get("engine_load_pct", 50))
     coolant = float(telemetry.get("coolant_temp_c", 90))
@@ -32,7 +16,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
 
     causes: List[Dict[str, Any]] = []
 
-    # 1. DPF Particulate Soot Restriction
     if soot_level >= 28.0:
         causes.append({
             "factor": f"DPF Particulate Soot Restriction ({soot_level:.1f}g vs 18g threshold)",
@@ -41,7 +24,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "severity": "SEVERE",
         })
 
-    # 2. Low Tire Inflation Drag
     if tire_psi < 95:
         psi_diff = 105 - tire_psi
         impact = round(-0.025 * (psi_diff / 5.0), 2)
@@ -53,7 +35,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "severity": "SEVERE" if psi_diff > 15 else "MODERATE",
         })
 
-    # 3. Continuous Engine Load / Gradient
     if load > 80:
         causes.append({
             "factor": f"High Continuous Engine Load ({load:.0f}%)",
@@ -62,7 +43,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "severity": "SEVERE",
         })
 
-    # 4. Cooling Fan Clutch 100% Lock
     if coolant >= 104 or "P0118" in dtc_list:
         causes.append({
             "factor": f"Cooling Fan Clutch 100% Lock ({coolant:.0f}°C)",
@@ -71,7 +51,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "severity": "SEVERE",
         })
 
-    # 5. BSVI Emissions System Derate Fuel Trim
     if any(c.startswith(("P244", "P22", "P20")) for c in dtc_list):
         causes.append({
             "factor": "BSVI Emissions System Derate Fuel Trim",
@@ -80,7 +59,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "severity": "MODERATE",
         })
 
-    # 6. Excessive Engine Idling
     if idle_pct > 20:
         causes.append({
             "factor": f"Excessive Engine Idling ({idle_pct:.0f}%)",
@@ -89,7 +67,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "severity": "MODERATE",
         })
 
-    # Efficiency Rating
     if current_kml >= 5.2:
         rating = "OPTIMAL"
     elif current_kml >= 4.5:
@@ -99,7 +76,6 @@ def evaluate_fuel_efficiency(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     else:
         rating = "CRITICAL_WASTE"
 
-    # Indian Commercial Logistics calculation: 12,000 km/month at ₹94.50 / Litre diesel
     monthly_km = 12000
     diesel_rate_inr = 94.50
     current_monthly_liters = monthly_km / max(2.0, current_kml)

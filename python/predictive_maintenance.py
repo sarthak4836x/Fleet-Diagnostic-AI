@@ -1,8 +1,3 @@
-"""
-Commercial Vehicle Predictive Maintenance & MTBF Degradation Model
-Written in Python 3 (Standard Library - zero external dependencies)
-"""
-
 from typing import Dict, List, Any
 
 
@@ -11,11 +6,6 @@ def evaluate_predictive_maintenance(
     history: List[Dict[str, Any]],
     snapshot: Dict[str, Any]
 ) -> Dict[str, Any]:
-    """
-    Analyzes historical telemetry patterns and active sensor readings
-    to project component failure horizons, maintenance schedule intervals,
-    and downtime risks.
-    """
     recurring: List[Dict[str, Any]] = []
     patterns: List[str] = []
     needs: List[Dict[str, Any]] = []
@@ -35,7 +25,6 @@ def evaluate_predictive_maintenance(
     coolant_val = float(snapshot.get("telemetry", {}).get("coolant_temp_c", 90))
     voltage_val = float(snapshot.get("telemetry", {}).get("battery_voltage_v", 27.5))
 
-    # 1. DPF Soot Loading Pattern
     if soot_val >= 28.0 or "P244B-00" in dtc_counts or "P2463" in dtc_counts:
         recurring.append({
             "issue_name": "DPF Particulate Core Soot Loading & Regeneration Incomplete",
@@ -58,7 +47,6 @@ def evaluate_predictive_maintenance(
             "reasoning": "Intensive regional duty cycle prevents passive high-temperature regeneration.",
         })
 
-    # 2. Smart NOx Sensor Degradation
     if "P2202" in dtc_counts or "P2200-86" in dtc_counts:
         nox_freq = dtc_counts.get("P2202", 0) + dtc_counts.get("P2200-86", 0) + 1
         recurring.append({
@@ -82,7 +70,6 @@ def evaluate_predictive_maintenance(
             "reasoning": "High-temperature thermal fatigue degrades sensor heating element prematurely.",
         })
 
-    # 3. Common Rail Pressure Sensor Harness
     if "P0192-00" in dtc_counts or "P0192" in dtc_counts:
         recurring.append({
             "issue_name": "Common Rail Pressure Sensor Short to Ground",
@@ -104,7 +91,6 @@ def evaluate_predictive_maintenance(
             "reasoning": "Heavy engine vibration causes harness sheath wear near intake manifold.",
         })
 
-    # 4. Engine Cooling System Thermal Creep
     if "P0118" in dtc_counts or coolant_val >= 104:
         recurring.append({
             "issue_name": "Engine Coolant Over-Temperature & ECT Circuit Instability",
@@ -127,7 +113,6 @@ def evaluate_predictive_maintenance(
             "reasoning": "Thermal telemetry reveals accelerated heat-soak degradation under high load profiles.",
         })
 
-    # 5. 24V Electrical Bus Degradation
     if voltage_val < 24.0 or "P0562" in dtc_counts:
         recurring.append({
             "issue_name": "24V Electrical Bus Degradation & Alternator Ripple",

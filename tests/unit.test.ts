@@ -125,7 +125,7 @@ describe('OBD-II decoder', () => {
     expect(extractHexTokens('')).toEqual([]);
   });
   it('decodes engine RPM from a Mode 01 PID 0C frame', () => {
-    const out = decodeRawTelematicsPayload('41 0C 1A F8'); // (0x1A*256 + 0xF8)/4 = 1726
+    const out = decodeRawTelematicsPayload('41 0C 1A F8');
     expect(out.telemetry_metrics.engine_rpm).toBe(1726);
   });
   it('round-trips simulated telemetry', () => {
@@ -242,7 +242,7 @@ describe('fleet api errors', () => {
       expect(await reportIfFleetRefused(new Response(JSON.stringify(suspended), { status: 403 }), session)).toBe(true);
       const plain = new Response(JSON.stringify({ error: 'You do not have permission to perform this action.' }), { status: 403 });
       expect(await reportIfFleetRefused(plain, session)).toBe(false);
-      expect(await plain.json()).toMatchObject({ error: 'You do not have permission to perform this action.' }); // body still readable
+      expect(await plain.json()).toMatchObject({ error: 'You do not have permission to perform this action.' });
       expect(await reportIfFleetRefused(new Response('{}', { status: 200 }), session)).toBe(false);
 
       respondWith(403, suspended);

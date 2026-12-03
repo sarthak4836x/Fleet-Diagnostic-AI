@@ -214,7 +214,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
   const isSimulatingPackets = isSimulating !== undefined ? isSimulating : internalSimPackets;
   const togglePacketSim = onToggleSimulation || (() => setInternalSimPackets(!internalSimPackets));
 
-  // Animated packet transmission down the pipeline
   useEffect(() => {
     if (!isSimulatingPackets) return;
     const interval = setInterval(() => {
@@ -303,7 +302,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
     <div
       className={`min-h-[85vh] bg-[#000000] text-slate-100 flex flex-col justify-between p-4 sm:p-6 md:p-8 rounded-3xl border border-slate-900/80 shadow-2xl relative overflow-hidden ${className}`}
     >
-      {/* Background Subtle Tech Grid Accent */}
       <div
         className="absolute inset-0 opacity-[0.03] pointer-events-none"
         style={{
@@ -313,7 +311,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
         }}
       />
 
-      {/* Top Header Row matching user's phone screenshot */}
       <div className="flex items-center justify-between pb-6 sm:pb-8 relative z-10">
         <div className="flex items-center gap-3">
           {onBack && (
@@ -354,9 +351,7 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
         </div>
       </div>
 
-      {/* Main Content Layout: Vertical Architecture Flow + Interactive Detail Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start relative z-10 flex-1 my-2">
-        {/* Left / Center Column: Exact Vertical Pipeline from Screenshot */}
         <div className="lg:col-span-6 flex flex-col items-center justify-center w-full max-w-md mx-auto py-2">
           {ARCHITECTURE_NODES.map((node, index) => {
             const isHighlighted = isNodeHighlighted(node);
@@ -367,7 +362,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
 
             return (
               <React.Fragment key={node.id}>
-                {/* Node Box */}
                 <div
                   onClick={() => setSelectedNodeId(node.id)}
                   className={`w-full max-w-sm sm:max-w-md transition-all duration-300 cursor-pointer select-none relative group ${
@@ -383,7 +377,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
                         : 'border-slate-800 bg-slate-950/80'
                     }`}
                   >
-                    {/* Live Data Packet Badge on the left */}
                     {isCurrentPacket && (
                       <span className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-cyan-400 animate-ping" />
                     )}
@@ -399,7 +392,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
                       </span>
                     </div>
 
-                    {/* Small layer badge indicator visible on hover or selection */}
                     <div
                       className={`text-[10px] font-mono mt-1 transition-opacity ${
                         isSelected ? 'opacity-100 text-slate-300' : 'opacity-0 group-hover:opacity-80 text-slate-400'
@@ -410,10 +402,8 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
                   </div>
                 </div>
 
-                {/* Connecting Directional Arrow between Nodes (Except after last item) */}
                 {index < ARCHITECTURE_NODES.length - 1 && (
                   <div className="my-1.5 sm:my-2 flex flex-col items-center justify-center relative">
-                    {/* Pulsing telemetry dot along connector */}
                     {isSimulatingPackets && packetStep === index && (
                       <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 absolute animate-bounce" />
                     )}
@@ -439,9 +429,7 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
           })}
         </div>
 
-        {/* Right Column: Node Inspector & Real-Time Specifications */}
         <div className="lg:col-span-6 w-full space-y-4 bg-slate-950/80 border border-slate-800/80 rounded-3xl p-5 sm:p-6 backdrop-blur-md">
-          {/* Header of Inspector */}
           <div className="flex items-start justify-between gap-3 border-b border-slate-800/80 pb-4">
             <div className="flex items-center gap-3">
               <div
@@ -476,7 +464,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
             </div>
           </div>
 
-          {/* Description & Telematics Role */}
           <div className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
             <p>{selectedNode.description}</p>
             <div className="bg-slate-900/90 rounded-3xl p-3 border border-slate-800 text-xs font-sans text-slate-300">
@@ -487,7 +474,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
             </div>
           </div>
 
-          {/* Key Technologies & Hardware */}
           <div>
             <span className="text-[11px] uppercase tracking-wider font-mono text-slate-400 font-semibold block mb-2">
               Key Standards & Modules
@@ -504,7 +490,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
             </div>
           </div>
 
-          {/* Live Sample Telemetry Payload */}
           <div className="space-y-1.5 pt-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] uppercase tracking-wider font-mono text-slate-400 font-semibold flex items-center gap-1.5">
@@ -533,7 +518,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
             </pre>
           </div>
 
-          {/* Quick Info Footer */}
           <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-400 font-mono">
             <span>Throughput: {selectedNode.throughput}</span>
             <span className="flex items-center gap-1 text-emerald-400">
@@ -544,9 +528,7 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
         </div>
       </div>
 
-      {/* Bottom Layer Highlight Buttons matching user's phone screenshot */}
       <div className="w-full max-w-md mx-auto pt-6 sm:pt-8 space-y-2.5 relative z-10">
-        {/* Row 1: Highlight Edge Layer | Highlight Cloud Layer */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             onClick={() => handleToggleHighlight('edge')}
@@ -571,7 +553,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
           </button>
         </div>
 
-        {/* Row 2: Highlight App Layer (Full Width as in screenshot) */}
         <button
           onClick={() => handleToggleHighlight('app')}
           className={`w-full py-3 sm:py-3.5 px-4 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all border ${
@@ -583,7 +564,6 @@ export const TelematicsArchitecture: React.FC<TelematicsArchitectureProps> = ({
           Highlight App Layer
         </button>
 
-        {/* Optional Reset / Show All Trigger if a layer is currently isolated */}
         {activeHighlight !== 'all' && (
           <div className="text-center pt-1">
             <button

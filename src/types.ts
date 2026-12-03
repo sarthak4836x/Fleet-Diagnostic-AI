@@ -20,9 +20,7 @@ export interface TelemetryData {
   exhaust_temp_c: number;
   nox_sensor_ppm: number;
   active_dtc_codes: string[];
-  // DPF Soot Load in grams (0 - 60g)
   soot_level_g: number;
-  // Fuel efficiency & dynamics in metric units (KMPH, km/l, L/h)
   speed_kmh: number;
   speed_mph?: number;
   engine_rpm?: number;
@@ -80,7 +78,6 @@ export interface FuelEfficiencyResult {
   potential_causes: FuelEfficiencyFactor[];
   actionable_recommendations: string[];
   estimated_monthly_savings_inr: number;
-  // Backward compatibility fields
   current_mpg?: number;
   baseline_expected_mpg?: number;
   fuel_rate_gph?: number;
@@ -206,9 +203,7 @@ export interface AuthUser {
   shift?: string;
   depot?: string;
   permissions?: string[];
-  /** False until the account has set its own three security questions. */
   hasSecurityQuestions?: boolean;
-  /** The fleet this account works in. For a developer, the active fleet. */
   fleetId?: string;
   fleetName?: string;
   isDemoFleet?: boolean;
@@ -239,7 +234,6 @@ export type ServiceCategory =
 export interface ServiceTaskItem {
   id: string;
   task: string;
-  // Custom tasks take free text from the estimator's category input; `string & {}` keeps the known names suggested.
   category: ServiceCategory | (string & {});
   standardIntervalKm: number;
   estimatedLaborHours: number;
@@ -265,7 +259,6 @@ export interface VehicleLoadConfig {
   engineLoadOffsetPct: number;
   fuelPenaltyPct: number;
 }
-
 
 export interface Fleet {
   id: string;

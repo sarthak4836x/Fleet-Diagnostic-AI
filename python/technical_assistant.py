@@ -1,16 +1,7 @@
-"""
-Commercial Vehicle Master Technician Q&A and Pinout Knowledge Engine
-Written in Python 3 (Standard Library - zero external dependencies)
-"""
-
 from typing import Dict, Any
 
 
 def answer_technical_query(question: str, snapshot: Dict[str, Any], diagnostic_result: Dict[str, Any] = None) -> str:
-    """
-    Returns concise, practical workshop answers with exact torque specs,
-    wiring pinouts, Bosch ECU pin references, and safety protocols.
-    """
     q = question.lower()
     vehicle_id = snapshot.get("vehicle_id", "FLEET-ACTIVE")
     telemetry = snapshot.get("telemetry", {})

@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Storage key names, not secrets"
+regexTarget = "match"
+regexes = ['''fleetdiag_records_v1''']

@@ -71,7 +71,6 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl text-slate-100"
       >
-        {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950">
           <div className="flex items-center gap-2.5">
             <Code className="w-5 h-5 text-amber-400" />
@@ -92,7 +91,6 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
           </button>
         </div>
 
-        {/* Tab Navigation */}
         <div className="flex border-b border-slate-800 bg-slate-950/60 px-4 sm:px-6 text-xs font-mono overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('input')}
@@ -153,9 +151,7 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
           </button>
         </div>
 
-        {/* Tab Body */}
         <div className="p-6 flex-1 overflow-y-auto font-mono text-xs">
-          {/* TAB 1: User Input Payload */}
           {activeTab === 'input' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-slate-400">
@@ -195,7 +191,6 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
             </div>
           )}
 
-          {/* TAB 2: Diagnostics Output JSON */}
           {activeTab === 'diagnostics' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-slate-400">
@@ -222,7 +217,6 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
             </div>
           )}
 
-          {/* TAB 3: Fuel Efficiency JSON */}
           {activeTab === 'fuel' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-slate-400">
@@ -249,7 +243,6 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
             </div>
           )}
 
-          {/* TAB 4: Predictive Maintenance JSON */}
           {activeTab === 'predictive' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-slate-400">
@@ -276,7 +269,6 @@ export const JsonPayloadModal: React.FC<JsonPayloadModalProps> = ({
             </div>
           )}
 
-          {/* TAB 5: System Schemas */}
           {activeTab === 'schemas' && (
             <div className="space-y-4">
               <div>

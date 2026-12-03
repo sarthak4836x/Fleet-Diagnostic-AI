@@ -7,7 +7,6 @@ import { PasswordResetModal } from './PasswordResetModal';
 
 interface WelcomeLoginScreenProps {
   onLogin: (user: AuthUser) => void;
-  /** Why the previous session ended, shown once above the form. */
   notice?: string;
 }
 
@@ -38,7 +37,6 @@ export const WelcomeLoginScreen: React.FC<WelcomeLoginScreenProps> = ({ onLogin,
     <div className="min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col">
       <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
         <div className="w-full max-w-[400px]">
-          {/* Brand */}
           <div className="flex flex-col items-center text-center mb-8">
             <Logo size="xl" />
             <h1 className="mt-5 text-[28px] sm:text-[32px] font-semibold tracking-tight text-white">
@@ -49,7 +47,6 @@ export const WelcomeLoginScreen: React.FC<WelcomeLoginScreenProps> = ({ onLogin,
             </p>
           </div>
 
-          {/* Card */}
           <div className="apple-card p-6 sm:p-7">
             {notice && !errorMessage && (
               <div

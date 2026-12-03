@@ -55,7 +55,7 @@ describe.each(backends)('%s store', (_name, make) => {
       now.mockReturnValue(2_000_000 + 10_001);
       expect(await s.get('exp:a')).toBeNull();
       expect(await s.get('exp:b')).toEqual({ v: 2 });
-      await s.set('exp:a', 5); // a later plain set has no expiry
+      await s.set('exp:a', 5);
       now.mockReturnValue(2_000_000 + 999_999);
       expect(await s.get('exp:a')).toBe(5);
     } finally {
@@ -78,7 +78,7 @@ describe.each(backends)('%s store', (_name, make) => {
       for (let i = 0; i < 5; i++) await s.increment('ctr:reset', 86_400);
       await s.resetCounter('ctr:reset', 60);
       expect(await s.increment('ctr:reset', 86_400)).toBe(1);
-      now.mockReturnValue(3_000_000 + 60_001); // the short expiry, not the long one, applies
+      now.mockReturnValue(3_000_000 + 60_001);
       expect(await s.increment('ctr:reset', 86_400)).toBe(1);
     } finally {
       now.mockRestore();
@@ -97,7 +97,7 @@ describe.each(backends)('%s store', (_name, make) => {
     try {
       expect(await s.increment('ctr:ttl', 10)).toBe(1);
       now.mockReturnValue(1_000_000 + 5_000);
-      expect(await s.increment('ctr:ttl', 10)).toBe(2); // the expiry is set by the first call only
+      expect(await s.increment('ctr:ttl', 10)).toBe(2);
       now.mockReturnValue(1_000_000 + 10_001);
       expect(await s.increment('ctr:ttl', 10)).toBe(1);
       await s.del('ctr:ttl');
@@ -120,7 +120,7 @@ describe('file store failures', () => {
     await expect(s.get('broken')).rejects.toThrow();
     await expect(s.getSet('broken')).rejects.toThrow();
     await expect(s.addToSet('broken', 'x')).rejects.toThrow();
-    expect(fs.readFileSync(path.join(d, 'broken.json'), 'utf-8')).toBe('{ not json'); // never overwritten
+    expect(fs.readFileSync(path.join(d, 'broken.json'), 'utf-8')).toBe('{ not json');
   });
 
   it('increment throws on a corrupt counter file instead of starting again at one', async () => {
@@ -135,8 +135,6 @@ describe('file store failures', () => {
   it('setIfAbsent publishes a complete file and leaves no temporary file behind', async () => {
     const d = dir();
     const s = fileStore(d);
-    // A crash cannot leave a half-written claim: the content is written to a temporary file first,
-    // then published with a hard link, which either appears complete or fails with EEXIST.
     const link = vi.spyOn(fs, 'linkSync');
     expect(await s.setIfAbsent('claim', { v: 1 })).toBe(true);
     expect(await s.setIfAbsent('claim', { v: 2 })).toBe(false);
@@ -171,7 +169,6 @@ describe('redis store', () => {
         return { ok: true, status: 200, json: async () => replies.shift() } as any;
       })
     );
-    // Vitest runs with VERCEL=1 and no VERCEL_ENV, so keys carry the preview prefix.
     const s = redisStore('https://redis.example.com/', 'tok');
     await s.del('k1');
     expect(await s.setIfAbsent('k2', { v: 1 })).toBe(true);

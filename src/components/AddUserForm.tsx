@@ -5,7 +5,6 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { assignableRoles, RoleOption } from '../services/fleetView';
 import type { UserRole } from '../types';
 
-/** The password exists only here and is never shown again, so the parent stays open until "I've saved it". */
 export const TemporaryPasswordNotice: React.FC<{ heading: string; password: string; onDone: () => void }> = ({
   heading,
   password,
@@ -54,7 +53,6 @@ export const TemporaryPasswordNotice: React.FC<{ heading: string; password: stri
 };
 
 interface AddUserFormProps {
-  /** Only a developer sends this. Without it the server uses the signed-in person's own fleet. */
   fleetId?: string;
   roles: RoleOption[];
   onCreated: (created: { email: string; temporaryPassword: string }) => void;
@@ -142,9 +140,7 @@ interface AddStaffModalProps {
   fleetName?: string;
 }
 
-/** Adds a person to the signed-in account's own fleet. */
 export const AddStaffModal: React.FC<AddStaffModalProps> = ({ isOpen, onClose, creatorRole, fleetName }) => {
-  // Held in component state only.
   const [created, setCreated] = useState<{ email: string; temporaryPassword: string } | null>(null);
 
   useBodyScrollLock(isOpen);

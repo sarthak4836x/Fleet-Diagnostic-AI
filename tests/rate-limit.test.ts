@@ -4,7 +4,6 @@ import type { RequestHandler } from 'express';
 type Limiter = RequestHandler;
 type Result = { status: number; body?: any; headers: Record<string, unknown> };
 
-/** Sends one request from `ip` through a limiter and reports what it answered (200 = passed on). */
 function hit(limiter: Limiter, ip: string): Promise<Result> {
   return new Promise((resolve) => {
     const headers: Record<string, unknown> = {};
@@ -27,7 +26,6 @@ function hit(limiter: Limiter, ip: string): Promise<Result> {
   });
 }
 
-/** A Redis-like counter store shared by every "instance" that is given it. */
 function sharedRedis() {
   const counters = new Map<string, { count: number; expiresAt: number }>();
   const store = {
@@ -43,7 +41,6 @@ function sharedRedis() {
   return store;
 }
 
-/** A separate copy of the server module, as a second serverless instance would have. */
 async function instance() {
   vi.resetModules();
   return import('../server');
@@ -88,7 +85,6 @@ describe('rate limits across instances', () => {
       retryAfterSeconds: wait,
     });
 
-    // Another client is not affected, and each request cost exactly one store call.
     expect((await hit(b, '203.0.113.8')).status).toBe(200);
     expect(store.increment).toHaveBeenCalledTimes(6);
   });
@@ -113,9 +109,9 @@ describe('rate limits across instances', () => {
         retryAfterSeconds: 40,
       });
     }
-    expect(store.increment).toHaveBeenCalledTimes(4); // the flood never reached the store
+    expect(store.increment).toHaveBeenCalledTimes(4);
 
-    now.mockReturnValue(9_000_000 + 60_000); // next window: the store decides again
+    now.mockReturnValue(9_000_000 + 60_000);
     expect((await hit(limiter, ip)).status).toBe(200);
     expect(store.increment).toHaveBeenCalledTimes(5);
   });
@@ -126,13 +122,13 @@ describe('rate limits across instances', () => {
     vi.spyOn(Date, 'now').mockReturnValue(12_000_000);
     for (const ip of ['192.0.2.31', '192.0.2.32', '192.0.2.33']) {
       await hit(limiter, ip);
-      expect((await hit(limiter, ip)).status).toBe(429); // now cached as over the limit
+      expect((await hit(limiter, ip)).status).toBe(429);
     }
     const calls = store.increment.mock.calls.length;
     expect((await hit(limiter, '192.0.2.33')).status).toBe(429);
     expect((await hit(limiter, '192.0.2.32')).status).toBe(429);
-    expect(store.increment.mock.calls.length).toBe(calls); // still cached
-    expect((await hit(limiter, '192.0.2.31')).status).toBe(429); // dropped, so the store answers
+    expect(store.increment.mock.calls.length).toBe(calls);
+    expect((await hit(limiter, '192.0.2.31')).status).toBe(429);
     expect(store.increment.mock.calls.length).toBe(calls + 1);
   });
 
@@ -151,9 +147,7 @@ describe('rate limits across instances', () => {
     const store = { kind: 'redis' as const, increment: vi.fn(async () => Promise.reject(new Error('redis down'))) };
     const limiter = (await instance()).createRateLimiter(config, { store } as any);
 
-    // Many different clients all get through.
     for (let i = 0; i < 20; i++) expect((await hit(limiter, `192.0.2.${i}`)).status, `client ${i}`).toBe(200);
-    // One client is still limited: the outage is not an open door.
     for (let i = 0; i < 3; i++) expect((await hit(limiter, '192.0.2.200')).status).toBe(200);
     const over = await hit(limiter, '192.0.2.200');
     expect(over.status).toBe(429);
@@ -161,7 +155,7 @@ describe('rate limits across instances', () => {
 
     expect(store.increment).toHaveBeenCalledTimes(24);
     const outageWarnings = warn.mock.calls.filter(([msg]) => String(msg).startsWith('[rate-limit]'));
-    expect(outageWarnings).toHaveLength(1); // logged once, not once per request
+    expect(outageWarnings).toHaveLength(1);
   });
 
   it('a store that throws instead of rejecting also falls back', async () => {

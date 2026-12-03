@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-// A shared store like Upstash: every write lands 50 ms after it is sent, and setIfAbsent decides
-// when it lands. kind "redis" makes the account code re-read on every call, as separate instances would.
 vi.mock('../server/kvStore', () => {
   const data = new Map<string, string>();
   const sets = new Map<string, Set<string>>();
@@ -36,7 +34,6 @@ vi.mock('../server/kvStore', () => {
     async setSize(key: string) {
       return sets.get(key)?.size ?? 0;
     },
-    // Atomic, as INCR is; expiry is not needed by these tests.
     async increment(key: string) {
       const next = Number(data.get(key) ?? 0) + 1;
       data.set(key, String(next));
@@ -61,7 +58,7 @@ let f2: { id: string };
 let f3: { id: string };
 
 beforeAll(async () => {
-  await isEmailTaken('nobody@example.com'); // set up the accounts before the races start
+  await isEmailTaken('nobody@example.com');
   f1 = await createFleet('Race One');
   f2 = await createFleet('Race Two');
   f3 = await createFleet('Race Three');

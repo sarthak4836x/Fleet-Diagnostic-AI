@@ -43,8 +43,6 @@ interface PasswordResetModalProps {
 
 type ResetMethod = 'email' | 'questions';
 
-// The server shows everyone the same three questions (so it never reveals an account or its
-// questions), so the owner picks the ones they chose. The one shown stays on the list even if it isn't a preset.
 const questionChoices = (shown: string): string[] => {
   const presets = PRESET_SECURITY_QUESTIONS.map((q) => q.text);
   return shown && !presets.includes(shown) ? [shown, ...presets] : presets;
@@ -58,11 +56,9 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
 }) => {
   const [step, setStep] = useState<'identify' | 'email_otp' | 'security_questions' | 'set_new_password' | 'success'>('identify');
   const [identifier, setIdentifier] = useState(initialIdentifier);
-  // Start on questions: the code option only appears once the server confirms this site offers it.
   const [method, setMethod] = useState<ResetMethod>('questions');
   const [otpAvailable, setOtpAvailable] = useState(false);
 
-  // Email-based OTP States
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [enteredOtp, setEnteredOtp] = useState('');
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -71,7 +67,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
   const [latestEmailRecord, setLatestEmailRecord] = useState<SentEmailRecord | null>(null);
   const [hasCopiedOtp, setHasCopiedOtp] = useState(false);
 
-  // 3 Security Questions States
   const [q1, setQ1] = useState('');
   const [a1, setA1] = useState('');
   const [q2, setQ2] = useState('');
@@ -81,13 +76,11 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
   const [questionsError, setQuestionsError] = useState<string | null>(null);
   const [isVerifyingQuestions, setIsVerifyingQuestions] = useState(false);
 
-  // New Password Form States
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Short-lived, single-use token issued by the server after OTP / security-question verification
   const [resetToken, setResetToken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -109,7 +102,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     };
   }, [isOpen]);
 
-  // Resend cooldown timer
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
@@ -118,7 +110,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -130,7 +121,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Listen for simulated email dispatch events
   useEffect(() => {
     const handleEmailDispatched = (e: Event) => {
       const custom = e as CustomEvent<SentEmailRecord>;
@@ -145,12 +135,10 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
   if (!isOpen) return null;
   if (typeof document === 'undefined') return null;
 
-  // The server resolves usernames / badge numbers / emails, so send the identifier as typed.
   const getResolvedEmail = (id: string): string => id.trim();
 
   const resolvedEmail = getResolvedEmail(identifier);
 
-  // STEP 1: Handle Initial Selection
   const handleProceed = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim()) return;
@@ -173,7 +161,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
         setIsSendingEmail(false);
       }
     } else {
-      // 3 Security Questions flow (checked on the server)
       const qSet = await getUserSecurityQuestions(targetEmail);
       setQ1(qSet.q1);
       setQ2(qSet.q2);
@@ -183,7 +170,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     }
   };
 
-  // STEP 2A: Verify 6-digit OTP
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setOtpError(null);
@@ -212,7 +198,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     }
   };
 
-  // Resend OTP handler
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || isSendingEmail) return;
     setIsSendingEmail(true);
@@ -237,7 +222,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     setTimeout(() => setHasCopiedOtp(false), 2000);
   };
 
-  // STEP 2B: Verify 3 Security Questions on the server
   const handleVerify3Questions = async (e: React.FormEvent) => {
     e.preventDefault();
     setQuestionsError(null);
@@ -246,7 +230,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     const targetEmail = getResolvedEmail(identifier);
 
     try {
-      // All three answers are checked on the server against salted scrypt hashes.
       const result = await verifySecurityAnswers(targetEmail, [a1, a2, a3]);
       if (result.success && result.resetToken) {
         setResetToken(result.resetToken);
@@ -261,7 +244,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
     }
   };
 
-  // STEP 3: Submit New Password
   const handleSubmitNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
@@ -318,7 +300,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden font-sans my-auto"
       >
-        {/* Header */}
         <div className="px-5 py-4 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
@@ -343,9 +324,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
           </button>
         </div>
 
-        {/* Content Body */}
         <div className="p-6 max-h-[82vh] overflow-y-auto custom-scrollbar-thin">
-          {/* STEP 1: Enter Email & Select Recovery Method */}
           {step === 'identify' && (
             <form onSubmit={handleProceed} className="space-y-4">
               <div>
@@ -370,7 +349,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                   Select Verification Method:
                 </label>
                 <div className="grid grid-cols-1 gap-2.5">
-                  {/* Method 1: Email-Based 6-Digit OTP (local demos only) */}
                   {otpAvailable && (
                   <label
                     onClick={() => setMethod('email')}
@@ -397,7 +375,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                   </label>
                   )}
 
-                  {/* Method 2: 3 Security Questions */}
                   <label
                     onClick={() => setMethod('questions')}
                     className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
@@ -446,7 +423,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
             </form>
           )}
 
-          {/* STEP 2A: Email-Based 6-Digit OTP Input & Validation */}
           {step === 'email_otp' && (
             <div className="space-y-4 animate-in fade-in">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs font-mono text-slate-400">
@@ -460,7 +436,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 </button>
               </div>
 
-              {/* Simulated Email Received Banner */}
               {latestEmailRecord && (
                 <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs font-mono">
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-cyan-500/20">
@@ -478,7 +453,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                     <div><strong>Subject:</strong> {latestEmailRecord.subject}</div>
                   </div>
 
-                  {/* One-click OTP copy & fill */}
                   <div className="mt-3 p-2.5 rounded-xl bg-slate-950 border border-cyan-500/30 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] text-slate-400">Verification Code:</span>
@@ -514,7 +488,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 </div>
               )}
 
-              {/* Form to enter and validate OTP */}
               <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div>
                   <label className="block text-xs font-mono font-medium text-slate-300 mb-1.5">
@@ -555,7 +528,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 </button>
               </form>
 
-              {/* Resend and Fallback actions */}
               <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-xs font-mono">
                 <button
                   type="button"
@@ -588,7 +560,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
             </div>
           )}
 
-          {/* STEP 2B: 3 Security Questions (Zero-Plaintext) */}
           {step === 'security_questions' && (
             <form onSubmit={handleVerify3Questions} className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs font-mono text-slate-400">
@@ -602,7 +573,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 </button>
               </div>
 
-              {/* Security Banner */}
               <div className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-mono flex items-start gap-2.5">
                 <Sparkles className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                 <div>
@@ -620,7 +590,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 </div>
               )}
 
-              {/* Question 1 */}
               <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
                 <span className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-wider">
                   Question 1: Depot & Logistics
@@ -647,7 +616,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 />
               </div>
 
-              {/* Question 2 */}
               <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
                 <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-wider">
                   Question 2: Operator Identity
@@ -674,7 +642,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
                 />
               </div>
 
-              {/* Question 3 */}
               <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
                 <span className="text-[10px] font-mono text-emerald-400 font-bold uppercase tracking-wider">
                   Question 3: Vehicle & Powertrain
@@ -731,7 +698,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
             </form>
           )}
 
-          {/* STEP 3: Set New Password */}
           {step === 'set_new_password' && (
             <form onSubmit={handleSubmitNewPassword} className="space-y-4">
               <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center gap-2">
@@ -807,7 +773,6 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({
             </form>
           )}
 
-          {/* STEP 4: Success Screen */}
           {step === 'success' && (
             <div className="text-center py-4 space-y-4">
               <div className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mx-auto">

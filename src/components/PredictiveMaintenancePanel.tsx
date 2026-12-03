@@ -43,7 +43,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
   const recurringIssues = predictiveResult?.recurring_issues || [];
   const patterns = predictiveResult?.common_failure_patterns || [];
 
-  // Total estimated repair / maintenance cost
   const totalEstCostInr = needs.reduce((acc, curr) => {
     const cost = curr.estimated_cost_inr ?? 15000;
     return acc + cost;
@@ -54,7 +53,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col justify-between h-full space-y-4 sm:space-y-5 min-w-0">
-      {/* Normal, Clean Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-3 sm:pb-4 min-w-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="w-9 sm:w-10 h-9 sm:h-10 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
@@ -97,9 +95,7 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
         </div>
       </div>
 
-      {/* 3 Simple At-A-Glance Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
-        {/* Next Service Due */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-3.5 flex items-start gap-3 min-w-0 overflow-hidden">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
             <Clock className="w-4 h-4" />
@@ -111,7 +107,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
           </div>
         </div>
 
-        {/* Action Items Count */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-3.5 flex items-start gap-3 min-w-0 overflow-hidden">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0 mt-0.5">
             <Wrench className="w-4 h-4" />
@@ -127,7 +122,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
           </div>
         </div>
 
-        {/* Estimated Service Cost */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-3.5 flex items-start gap-3 min-w-0 overflow-hidden">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
             <IndianRupee className="w-4 h-4" />
@@ -142,7 +136,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
         </div>
       </div>
 
-      {/* Clean Navigation Tabs */}
       <div className="flex items-center gap-1.5 border-b border-slate-800/80 pb-2 text-xs font-sans overflow-x-auto no-scrollbar scrollbar-none custom-scrollbar-none min-w-0">
         <button
           onClick={() => setActiveTab('upcoming')}
@@ -194,9 +187,7 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
         </button>
       </div>
 
-      {/* Main Tab Content Area */}
       <div className="flex-1 min-w-0">
-        {/* TAB 1: UPCOMING SERVICES */}
         {activeTab === 'upcoming' && (
           <div className="space-y-3 min-w-0">
             <div className="flex items-center justify-between text-xs text-slate-400">
@@ -221,7 +212,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
                       className="bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between transition-all min-w-0 overflow-hidden"
                     >
                       <div className="min-w-0">
-                        {/* Component Title & Due Window with Fixed Non-overflowing Match Badge */}
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-2 min-w-0">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -239,7 +229,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
                           </div>
                         </div>
 
-                        {/* Clear Recommended Action */}
                         <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-2.5 my-2 text-xs text-slate-300 leading-relaxed font-sans min-w-0">
                           <span className="text-slate-400 font-semibold block text-[10px] sm:text-[11px] mb-0.5 uppercase font-mono">
                             Recommended Action:
@@ -248,7 +237,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
                         </div>
                       </div>
 
-                      {/* Cost & Confidence Footer */}
                       <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
                         <span className="text-slate-400 text-[11px]">Est. Cost:</span>
                         <span className="font-bold text-slate-100 font-mono">
@@ -263,10 +251,8 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
           </div>
         )}
 
-        {/* TAB 2: SERVICE SCHEDULE & COST ESTIMATOR */}
         {activeTab === 'schedule' && (
           <div className="space-y-5 min-w-0">
-            {/* Dynamic Service Schedule Intervals Table */}
             <div className="space-y-3 min-w-0">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-mono flex items-center gap-1.5">
@@ -302,12 +288,10 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
               </div>
             </div>
 
-            {/* Interactive Service Cost Estimator */}
             <ServiceCostEstimator snapshot={snapshot} vehicleMeta={vehicleMeta} />
           </div>
         )}
 
-        {/* TAB 3: SERVICE & FAULT HISTORY */}
         {activeTab === 'history' && (
           <div className="space-y-3 min-w-0">
             <div className="text-xs text-slate-400">
@@ -343,7 +327,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
                       </div>
                     </div>
 
-                    {/* Logged DTCs */}
                     {record.dtc_logged.length > 0 && (
                       <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                         <span className="text-[11px] text-slate-500 font-mono">Faults:</span>
@@ -364,10 +347,8 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
           </div>
         )}
 
-        {/* TAB 4: TECHNICAL DIAGNOSTICS & CORRELATIONS */}
         {activeTab === 'technical' && (
           <div className="space-y-4 min-w-0">
-            {/* Recurring Issues */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-mono mb-2 flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
@@ -391,7 +372,6 @@ export const PredictiveMaintenancePanel: React.FC<PredictiveMaintenancePanelProp
               </div>
             </div>
 
-            {/* Patterns & Correlations */}
             {patterns.length > 0 && (
               <div className="p-3.5 rounded-3xl bg-slate-950 border border-slate-800 min-w-0">
                 <h4 className="text-xs font-bold text-slate-300 font-mono mb-2 flex items-center gap-1.5">

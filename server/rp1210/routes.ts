@@ -1,6 +1,3 @@
-// RP1210 / J1939 read-only diagnostics routes. Mounted at /api/rp1210 in server.ts, behind the
-// app-level apiAuthGate (session required) plus the developer_console permission.
-// These routes never write to an ECM and never transmit bus messages.
 import { Router } from "express";
 import { spawn } from "child_process";
 import path from "path";
@@ -10,12 +7,6 @@ import { loadRp1210 } from "./api";
 
 const CONNECT_TIMEOUT_MS = 20000;
 
-// Resolve this module's directory safely in BOTH runtimes:
-//  - the bundled CommonJS function (Vercel / `npm start`) where __dirname exists, and
-//  - native ESM dev (`tsx server.ts`) where only import.meta.url exists.
-// Computed lazily (only the /connect route needs it) so nothing runs — and nothing throws — at
-// import time. In the CJS bundle esbuild rewrites import.meta.url to "", but __dirname is defined
-// there so that branch is never taken.
 function moduleDir(): string {
   return typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 }
@@ -80,7 +71,6 @@ export function createRp1210Router(guards: import("express").RequestHandler[] = 
         try {
           return finish(200, JSON.parse(line));
         } catch {
-          /* fall through */
         }
       }
       const reason = err.split(/\r?\n/).find((l) => l.trim()) ?? "";

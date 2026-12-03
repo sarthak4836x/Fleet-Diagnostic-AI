@@ -1,5 +1,3 @@
-// FleetDiag service worker. It caches only the app's own files so the site can install and open
-// offline. API calls are never touched: account and vehicle data must not be stored here.
 const CACHE = 'fleetdiag-shell-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/logo.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
@@ -21,7 +19,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  // Pages: always prefer the network, so an online visit gets the latest version.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -35,7 +32,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Built files have a content hash in their name, so a cached copy is never out of date.
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(request).then(

@@ -1,8 +1,3 @@
-"""
-Direct Python Gemini AI Integration Engine
-Uses Python standard library (urllib.request) - zero pip dependencies required
-"""
-
 import os
 import json
 import urllib.request
@@ -32,9 +27,6 @@ When provided with a vehicle's sensor data snapshot, you must evaluate the opera
 
 
 def query_gemini_rest(prompt: str, system_instruction: str = SYSTEM_INSTRUCTIONS) -> Optional[str]:
-    """
-    Directly invokes the Google Gemini REST API from Python without external SDKs.
-    """
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         return None
@@ -51,7 +43,6 @@ def query_gemini_rest(prompt: str, system_instruction: str = SYSTEM_INSTRUCTIONS
     json_bytes = json.dumps(payload).encode("utf-8")
 
     for model in candidate_models:
-        # Send the key in a header, not the URL, so it never ends up in logs or error messages.
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         req = urllib.request.Request(
             url,
