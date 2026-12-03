@@ -3,7 +3,6 @@ import * as path from 'path';
 
 export type IniData = Record<string, Record<string, string>>;
 
-/** Minimal INI parser: [section], key=value, ';' comment lines. Section/key names are lowercased. */
 export function parseIni(text: string): IniData {
   const out: IniData = {};
   let cur = '';

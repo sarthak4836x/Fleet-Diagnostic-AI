@@ -41,7 +41,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
 }) => {
   const currentBasePsi = telemetry.tire_pressure_psi ?? 84;
 
-  // Initialize individual wheel states with slight realistic variance around the telemetry tire pressure
   const [wheels, setWheels] = useState<Record<string, { psi: number; tempC: number }>>(() => ({
     'FL': { psi: currentBasePsi, tempC: 44 },
     'FR': { psi: Math.min(125, currentBasePsi + 2), tempC: 45 },
@@ -83,7 +82,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
     };
     setWheels(nextWheels);
 
-    // Recompute fleet average tire pressure for telemetry sync
     const allValues = (Object.values(nextWheels) as Array<{ psi: number; tempC: number }>).map((w) => w.psi);
     const avg = Math.round(allValues.reduce((a, b) => a + b, 0) / allValues.length);
     onChangeTelemetry({
@@ -126,7 +124,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-800 rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-6 relative my-8"
       >
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-3xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
@@ -149,7 +146,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
           </button>
         </div>
 
-        {/* Global Quick Action Buttons */}
         <div className="bg-slate-950/70 border border-slate-800 rounded-3xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono text-slate-400">Batch Inflation Actions:</span>
@@ -178,21 +174,16 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
           </div>
         </div>
 
-        {/* Interactive Truck Chassis Diagram with Individual Tire Buttons */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-          {/* Chassis Visual Map with individual buttons */}
           <div className="md:col-span-7 bg-slate-950/80 border border-slate-800 rounded-3xl p-4 flex flex-col items-center justify-center relative">
             <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1">
               <span>Click Any Individual Tire to Adjust Pressure</span>
             </div>
 
-            {/* Simulated Heavy Vehicle Chassis Diagram */}
             <div className="w-full max-w-xs relative py-4 space-y-6">
-              {/* Front Steer Axle */}
               <div className="relative">
                 <div className="text-[10px] text-center font-mono text-slate-500 mb-1">FRONT STEER AXLE</div>
                 <div className="flex items-center justify-between relative">
-                  {/* Steer Left (FL) Button */}
                   <button
                     onClick={() => setSelectedWheelId('FL')}
                     className={`w-16 py-3 rounded-2xl border flex flex-col items-center justify-center transition-all ${
@@ -204,12 +195,10 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                     <span className="text-[9px] font-mono text-slate-400">PSI</span>
                   </button>
 
-                  {/* Axle Line */}
                   <div className="flex-1 h-1.5 bg-slate-700 mx-2 relative">
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-xl-full bg-slate-800 border border-slate-600" />
                   </div>
 
-                  {/* Steer Right (FR) Button */}
                   <button
                     onClick={() => setSelectedWheelId('FR')}
                     className={`w-16 py-3 rounded-2xl border flex flex-col items-center justify-center transition-all ${
@@ -223,11 +212,9 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                 </div>
               </div>
 
-              {/* Drive Axle 1 (Duals) */}
               <div className="relative">
                 <div className="text-[10px] text-center font-mono text-slate-500 mb-1">DRIVE AXLE 1 (DUAL WHEELS)</div>
                 <div className="flex items-center justify-between relative">
-                  {/* Left Duals */}
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setSelectedWheelId('D1-LO')}
@@ -251,14 +238,12 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                     </button>
                   </div>
 
-                  {/* Axle Line Differential */}
                   <div className="flex-1 h-2 bg-slate-700 mx-1.5 relative">
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-xl-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center">
                       <span className="w-2 h-2 rounded-xl-full bg-amber-400" />
                     </div>
                   </div>
 
-                  {/* Right Duals */}
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setSelectedWheelId('D1-RI')}
@@ -284,11 +269,9 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                 </div>
               </div>
 
-              {/* Drive Axle 2 (Duals) */}
               <div className="relative">
                 <div className="text-[10px] text-center font-mono text-slate-500 mb-1">DRIVE AXLE 2 (TANDEM BOGIE)</div>
                 <div className="flex items-center justify-between relative">
-                  {/* Left Duals */}
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setSelectedWheelId('D2-LO')}
@@ -312,14 +295,12 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                     </button>
                   </div>
 
-                  {/* Axle Line Differential */}
                   <div className="flex-1 h-2 bg-slate-700 mx-1.5 relative">
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-xl-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center">
                       <span className="w-2 h-2 rounded-xl-full bg-amber-400" />
                     </div>
                   </div>
 
-                  {/* Right Duals */}
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setSelectedWheelId('D2-RI')}
@@ -347,7 +328,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
             </div>
           </div>
 
-          {/* Selected Wheel Adjuster Controls */}
           <div className="md:col-span-5 bg-slate-950/80 border border-slate-800 rounded-3xl p-4 flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center justify-between">
@@ -364,7 +344,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
               </p>
             </div>
 
-            {/* Readout */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 text-center">
               <div className="text-3xl font-black font-mono text-slate-100">
                 {currentSelectedWheel.psi} <span className="text-sm font-normal text-slate-400">PSI</span>
@@ -376,7 +355,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
               </div>
             </div>
 
-            {/* Individual Stepper Buttons */}
             <div className="space-y-2">
               <span className="text-xs font-mono text-slate-400">Individual Tire Buttons:</span>
               <div className="grid grid-cols-4 gap-2">
@@ -406,7 +384,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                 </button>
               </div>
 
-              {/* Slider */}
               <div className="pt-2">
                 <input
                   type="range"
@@ -423,7 +400,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
                 </div>
               </div>
 
-              {/* Specific Individual Presets */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   onClick={() => updateWheelPsi(selectedWheelId, 105)}
@@ -442,7 +418,6 @@ export const TirePsiManagerModal: React.FC<TirePsiManagerModalProps> = ({
           </div>
         </div>
 
-        {/* Footer info and close */}
         <div className="border-t border-slate-800 pt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono text-slate-400">
           <div className="flex items-center gap-1.5">
             <Info className="w-4 h-4 text-amber-400 shrink-0" />

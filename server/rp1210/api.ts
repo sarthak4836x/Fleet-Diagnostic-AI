@@ -20,11 +20,6 @@ const cstr = (b: Buffer): string => {
   return b.toString('latin1', 0, i < 0 ? b.length : i).trim();
 };
 
-// koffi is a native Windows addon that loads RP1210 vendor DLLs. It is imported lazily (dynamic
-// import inside this function) so that merely importing this module at server boot never touches
-// native code. That lets the cloud/serverless build (Vercel, Linux) start without crashing on a
-// native module it can't load; koffi is only loaded when an RP1210 route is actually used, which
-// happens only on a local Windows install with a physical adapter.
 export async function loadRp1210(vendorId: string): Promise<Rp1210Api> {
   const koffi = (await import('koffi')).default as typeof koffiNS;
   const lib = koffi.load(vendorId + '.dll');

@@ -16,7 +16,6 @@ import {
   FileText,
 } from 'lucide-react';
 import { DiagnosticResult, VehicleSnapshot } from '../types';
-import { downloadSynopsisPDF } from '../utils/generateSynopsisPDF';
 
 interface DiagnosticSummaryProps {
   result: DiagnosticResult | null;
@@ -91,7 +90,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
   const completedStepsCount = Object.values(completedSteps).filter(Boolean).length;
   const progressPercent = action_plan.length > 0 ? Math.round((completedStepsCount / action_plan.length) * 100) : 0;
 
-  // Estimated repair cost in INR based on health score and required parts
   const estimatedRepairCostInr = required_parts.length * 12500 + (isCritical ? 18000 : 7500);
 
   const sootGrams = snapshot.telemetry.soot_level_g ?? 24.5;
@@ -99,9 +97,7 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-3.5 sm:p-6 shadow-xl space-y-4 sm:space-y-6">
-      {/* Top Banner: Status + Health Score + Failure Risk + Est Repair Cost (INR) */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-slate-800">
-        {/* Left: Status and Vehicle Title */}
         <div className="space-y-2 w-full lg:flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             {status === 'CRITICAL_STOP' ? (
@@ -125,21 +121,11 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
               UNIT {snapshot.vehicle_id} • {snapshot.engine_hours.toLocaleString()} ENGINE HOURS
             </span>
 
-            {/* Python 3 Diagnostic Engine Badge */}
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
               <Terminal className="w-3 h-3 text-cyan-400 shrink-0" />
               <span>Python 3.10 Engine</span>
             </span>
 
-            {/* Official Project Synopsis PDF Link */}
-            <button
-              onClick={() => downloadSynopsisPDF()}
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl text-[10px] font-mono font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
-              title="Download 2-Page Official Technical Synopsis PDF"
-            >
-              <FileText className="w-3 h-3 text-cyan-400 shrink-0" />
-              <span>Synopsis (PDF)</span>
-            </button>
           </div>
 
           <h3 className="text-sm sm:text-lg font-bold text-slate-100 leading-snug">
@@ -147,9 +133,7 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
           </h3>
         </div>
 
-        {/* Right: Health Score, 24h Failure Risk & Estimated Cost in INR */}
         <div className="grid grid-cols-3 gap-2 w-full lg:w-auto lg:flex lg:items-stretch lg:shrink-0 [&>*]:min-w-0">
-          {/* Health Score Gauge Box */}
           <div className="bg-slate-950 border border-slate-800 rounded-3xl p-2 sm:p-3 text-center flex-1 lg:min-w-[116px]">
             <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-400 block mb-0.5 whitespace-nowrap">
               Health Score
@@ -173,7 +157,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
             </span>
           </div>
 
-          {/* 24-Hour Failure Probability Box */}
           <div className="bg-slate-950 border border-slate-800 rounded-3xl p-2 sm:p-3 text-center flex-1 lg:min-w-[116px]">
             <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-400 block mb-0.5 flex items-center justify-center gap-0.5 sm:gap-1">
               <TrendingDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-rose-400" />
@@ -198,7 +181,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
             </span>
           </div>
 
-          {/* Estimated Repair Cost in INR (₹) */}
           <div className="bg-slate-950 border border-slate-800 rounded-3xl p-2 sm:p-3 text-center flex-1 lg:min-w-[168px] border-amber-500/30">
             <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-amber-400 block mb-0.5 flex items-center justify-center gap-0.5 sm:gap-1">
               <IndianRupee className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
@@ -214,7 +196,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
             </span>
           </div>
 
-          {/* Printable Ticket Shortcut */}
           <button
             onClick={onOpenWorkOrder}
             title="Generate Shop Work Order"
@@ -226,7 +207,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
         </div>
       </div>
 
-      {/* Scanned Diagnostic Trouble Codes (DTC) Section */}
       <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-2.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -275,7 +255,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
         )}
       </div>
 
-      {/* DPF Soot Warning Banner if Soot is Elevated */}
       {isHighSoot && (
         <div className="p-3.5 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-amber-300">
           <div className="flex items-center gap-2.5">
@@ -293,9 +272,7 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
         </div>
       )}
 
-      {/* Main Analysis Body: Action Plan & Parts Requisition */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (7 cols): Expected Plan of Action for Repairs */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex items-center gap-2">
@@ -311,7 +288,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
             </span>
           </div>
 
-          {/* Action steps list */}
           <div className="space-y-2.5">
             {action_plan.map((step, idx) => {
               const isChecked = !!completedSteps[idx];
@@ -356,7 +332,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
           )}
         </div>
 
-        {/* Right Column (5 cols): Required Parts Requisition */}
         <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -414,7 +389,6 @@ export const DiagnosticSummary: React.FC<DiagnosticSummaryProps> = ({
             })}
           </div>
 
-          {/* Quick parts procurement trigger */}
           <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl text-xs space-y-2">
             <div className="flex items-center justify-between text-slate-300 font-medium">
               <span>Parts Inventory Link:</span>

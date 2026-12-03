@@ -161,7 +161,7 @@ describe('fleet isolation on data routes', () => {
       const res = await call(ownerA).get(url);
       expect([500, 503], url).toContain(res.status);
       expect(res.body.code, url).toBeUndefined();
-      expect(res.body.user, url).toBeUndefined(); // never treated as signed out
+      expect(res.body.user, url).toBeUndefined();
     }
   });
 

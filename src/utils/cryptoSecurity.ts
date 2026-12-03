@@ -1,10 +1,3 @@
-// Security questions — client helpers.
-//
-// Answers are sent over HTTPS to the server, which stores them only as salted scrypt
-// hashes and does all verification. Nothing secret is kept in the browser
-// (the previous version stored hashes in localStorage and verified them client-side,
-// which anyone could bypass from DevTools).
-
 export interface SecurityQuestionConfig {
   id: string;
   category: 'depot' | 'identity' | 'technical';
@@ -33,7 +26,6 @@ async function postJson(url: string, body: unknown) {
   return { ok: res.ok, data };
 }
 
-/** Save the signed-in user's three security questions (hashed server-side). Needs the current password. */
 export async function saveUserSecurityQuestions(
   _email: string,
   q1: string,
@@ -48,7 +40,6 @@ export async function saveUserSecurityQuestions(
   if (!ok) throw new Error(data.error || 'Failed to save security questions.');
 }
 
-/** Which reset methods this site offers. If the check fails, assume codes are off. */
 export async function getResetOptions(): Promise<{ otp: boolean }> {
   try {
     const res = await fetch('/api/auth/reset-options', { credentials: 'same-origin' });
@@ -59,7 +50,6 @@ export async function getResetOptions(): Promise<{ otp: boolean }> {
   }
 }
 
-/** Fetch three questions (never the answers): the account's own only for its signed-in owner, the same three for everyone else. */
 export async function getUserSecurityQuestions(identifier: string): Promise<{
   found: boolean;
   q1: string;
@@ -72,12 +62,10 @@ export async function getUserSecurityQuestions(identifier: string): Promise<{
       return { found: true, q1: data.questions[0], q2: data.questions[1], q3: data.questions[2] };
     }
   } catch {
-    // fall through
   }
   return { found: false, q1: '', q2: '', q3: '' };
 }
 
-/** Verify all three answers on the server. Returns a short-lived reset token on success. */
 export async function verifySecurityAnswers(
   identifier: string,
   answers: [string, string, string]
@@ -91,7 +79,6 @@ export async function verifySecurityAnswers(
   }
 }
 
-/** Set a new password using a reset token from OTP or security-question verification. */
 export async function resetPasswordWithToken(
   resetToken: string,
   newPassword: string
@@ -105,7 +92,6 @@ export async function resetPasswordWithToken(
   }
 }
 
-/** Same rules the server enforces. */
 export function passwordStrengthError(pw: string): string | null {
   if (pw.length < 8) return 'Password must be at least 8 characters.';
   if (pw.length > 128) return 'Password must be at most 128 characters.';

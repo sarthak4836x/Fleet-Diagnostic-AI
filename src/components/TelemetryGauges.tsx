@@ -61,7 +61,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
       [field]: value,
     };
 
-    // Keep metric and imperial counterparts synced for compatibility
     if (field === 'speed_kmh') {
       updated.speed_mph = Math.round(value / 1.60934);
       updated.wheel_rpm = Math.round(value * 5.053);
@@ -88,7 +87,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
     onChangeTelemetry(updated);
   }, [telemetry, onChangeTelemetry]);
 
-  // Evaluators for commercial heavy truck / BSVI standards
   const getCoolantStatus = (temp: number) => {
     if (temp >= 105) return { color: 'text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/40', label: 'OVERHEAT CRITICAL', alert: true };
     if (temp >= 98) return { color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/40', label: 'ELEVATED TEMP', alert: false };
@@ -119,7 +117,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
     if (grams >= 18.0) return { color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/30', label: 'ACTIVE REGEN ADVISORY', alert: false };
     return { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', label: 'PASSIVE OXIDATION OK', alert: false };
   };
-
 
   const getLoadStatus = (load: number) => {
     if (load >= 85) return { color: 'text-amber-400', label: 'HEAVY HAUL GRADE' };
@@ -235,7 +232,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-3 sm:p-5 shadow-lg relative overflow-hidden">
-      {/* Header bar of gauges */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5 border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2">
           <Gauge className="w-5 h-5 text-amber-400 shrink-0" />
@@ -284,7 +280,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
         </div>
       </div>
 
-      {/* OBD Live Telematics Stream Condition HUD Banner */}
       {isSimulating && (
         <div className="mb-4 p-2.5 sm:p-3 rounded-3xl bg-slate-950/90 border border-slate-800/90 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 sm:gap-3 text-xs font-mono animate-in fade-in duration-300">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -321,7 +316,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
             )}
           </div>
 
-          {/* Quick Scenario Selector Pills */}
           {onSelectSimCondition && (
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-[10px] text-slate-500 uppercase tracking-wider hidden lg:inline">Quick Scenario:</span>
@@ -381,9 +375,7 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
         </div>
       )}
 
-      {/* Grid of 6 primary telemetric sensors - One row on wide screens, two rows of three on laptops, two columns on phones */}
       <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3 min-w-0">
-        {/* 1. DPF Soot Accumulation */}
         <div className={`p-3 lg:p-2.5 xl:p-3.5 rounded-2xl xl:rounded-3xl border transition-all ${sootInfo.bg} ${sootInfo.border} min-w-0 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center justify-between text-[11px] xl:text-xs text-slate-400 mb-1">
@@ -407,7 +399,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
 
           <div>
-            {/* Progress Bar */}
             <div className="w-full bg-slate-950 h-1.5 xl:h-2 rounded-full overflow-hidden border border-slate-800">
               <div
                 className={`h-full transition-all duration-300 ${
@@ -438,7 +429,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
         </div>
 
-        {/* 2. Coolant Temperature */}
         <div className={`p-3 lg:p-2.5 xl:p-3.5 rounded-2xl xl:rounded-3xl border transition-all ${coolantInfo.bg} ${coolantInfo.border} min-w-0 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center justify-between text-[11px] xl:text-xs text-slate-400 mb-1">
@@ -462,7 +452,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
 
           <div>
-            {/* Progress Bar */}
             <div className="w-full bg-slate-950 h-1.5 xl:h-2 rounded-full overflow-hidden border border-slate-800">
               <div
                 className={`h-full transition-all duration-300 ${
@@ -496,7 +485,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
         </div>
 
-        {/* 3. Battery Voltage (24V Bus) */}
         <div className={`p-3 lg:p-2.5 xl:p-3.5 rounded-2xl xl:rounded-3xl border transition-all ${voltageInfo.bg} ${voltageInfo.border} min-w-0 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center justify-between text-[11px] xl:text-xs text-slate-400 mb-1">
@@ -520,7 +508,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
 
           <div>
-            {/* Progress Bar */}
             <div className="w-full bg-slate-950 h-1.5 xl:h-2 rounded-full overflow-hidden border border-slate-800">
               <div
                 className={`h-full transition-all duration-300 ${
@@ -554,7 +541,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
         </div>
 
-        {/* 4. Engine Load */}
         <div className="p-3 lg:p-2.5 xl:p-3.5 rounded-2xl xl:rounded-3xl border calm-tile min-w-0 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-[11px] xl:text-xs text-slate-400 mb-1">
@@ -578,7 +564,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
 
           <div>
-            {/* Progress Bar */}
             <div className="w-full bg-slate-950 h-1.5 xl:h-2 rounded-full overflow-hidden border border-slate-800">
               <div
                 className="h-full transition-all duration-300 bg-gradient-to-r from-cyan-500 to-amber-500"
@@ -606,7 +591,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
         </div>
 
-        {/* 5. Exhaust Pyrometer (EGT) */}
         <div className={`p-3 lg:p-2.5 xl:p-3.5 rounded-2xl xl:rounded-3xl border transition-all ${exhaustInfo.bg} ${exhaustInfo.border} min-w-0 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center justify-between text-[11px] xl:text-xs text-slate-400 mb-1">
@@ -630,7 +614,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
 
           <div>
-            {/* Progress Bar */}
             <div className="w-full bg-slate-950 h-1.5 xl:h-2 rounded-full overflow-hidden border border-slate-800">
               <div
                 className={`h-full transition-all duration-300 ${
@@ -664,7 +647,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
         </div>
 
-        {/* 6. NOx Sensor Concentration */}
         <div className={`p-3 lg:p-2.5 xl:p-3.5 rounded-2xl xl:rounded-3xl border transition-all ${noxInfo.bg} ${noxInfo.border} min-w-0 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center justify-between text-[11px] xl:text-xs text-slate-400 mb-1">
@@ -688,7 +670,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
 
           <div>
-            {/* Progress Bar */}
             <div className="w-full bg-slate-950 h-1.5 xl:h-2 rounded-full overflow-hidden border border-slate-800">
               <div
                 className={`h-full transition-all duration-300 ${
@@ -724,7 +705,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
         </div>
       </div>
 
-      {/* Road Dynamics, Speed, Tachometer (Engine & Wheel RPM) & Radial Tire TPMS Sub-Cluster */}
       <div className="mt-4 pt-4 border-t border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs font-mono text-slate-400">
           <div className="flex items-center gap-2">
@@ -735,7 +715,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
             <span className="text-[10px] text-slate-500 hidden sm:inline">• SAE J1939 Powertrain & Wheel Telematics</span>
           </div>
 
-          {/* RPM Mode Selector Option */}
           <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-2xl border border-slate-800 text-[11px]">
             <span className="text-slate-500 px-1.5 font-sans font-medium text-[10px] uppercase">RPM Option:</span>
             <button
@@ -772,9 +751,7 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-12 gap-2 sm:gap-3">
-          {/* Card 1: Speed in KMPH & MPH + Vehicle Torque Measurements (Col 4 on lg) */}
           <div className="2xl:col-span-4 p-3 sm:p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between space-y-3">
-            {/* Upper Section: Road Speed */}
             <div>
               <div className="flex justify-between items-center text-xs text-slate-400 font-mono mb-1">
                 <span className="font-semibold text-slate-300 flex items-center gap-1">
@@ -798,7 +775,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </div>
             </div>
 
-            {/* Middle Section: Vehicle Torque Measurements (SAE J1939 EEC1 SPN 513) */}
             {(() => {
               const hasDtc = Boolean(telemetry.active_dtc_codes && telemetry.active_dtc_codes.length > 0);
               const deratePct = telemetry.torque_derate_pct ?? (hasDtc ? 25 : 0);
@@ -838,7 +814,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     </span>
                   </div>
 
-                  {/* Visual Torque Bar */}
                   <div className="space-y-1">
                     <div className="relative h-2.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
                       <div
@@ -864,7 +839,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               );
             })()}
 
-            {/* Live Speed & Road Dynamics Telematics Stream */}
             <div className="pt-2 border-t border-slate-800/80">
               <div className="flex items-center justify-between text-[9px] font-mono text-slate-400">
                 <span className="flex items-center gap-1.5 text-cyan-300 font-semibold">
@@ -880,7 +854,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
             </div>
           </div>
 
-          {/* Card 2: Tachometer & RPM Cluster (Engine RPM & On Wheels RPM) (Col 5 on lg) */}
           <div className={`lg:col-span-2 lg:order-first 2xl:order-none 2xl:col-span-5 p-3 sm:p-3.5 rounded-2xl transition-all duration-300 flex flex-col justify-between space-y-2.5 ${
             isExceededOptimal
               ? 'bg-rose-950/20 border border-rose-500/60 shadow-[0_0_25px_rgba(244,63,94,0.3)] ring-1 ring-rose-500/30'
@@ -904,10 +877,8 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </div>
             </div>
 
-            {/* Render based on rpmDisplayMode */}
             {rpmDisplayMode === 'BOTH' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Engine RPM Sub-Panel */}
                 <div className={`p-2.5 rounded-2xl transition-all duration-300 flex flex-col justify-between space-y-2 ${
                   isExceededOptimal
                     ? 'bg-rose-950/30 border border-rose-500/80 shadow-[0_0_22px_rgba(244,63,94,0.45)] ring-1 ring-rose-500/50'
@@ -937,7 +908,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                       <span className={`text-xs font-mono font-bold ${isExceededOptimal ? 'text-rose-400' : 'text-amber-400'}`}>RPM</span>
                     </div>
 
-                    {/* Operating state indicator pill */}
                     {isExceededOptimal ? (
                       <span className="flex items-center gap-1 text-[9px] font-mono px-1.5 py-0.5 rounded-xl bg-rose-500/25 text-rose-200 border border-rose-500/60 shadow-[0_0_10px_rgba(244,63,94,0.5)] font-bold animate-pulse">
                         <AlertTriangle className="w-2.5 h-2.5 text-rose-400" />
@@ -960,29 +930,20 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     <span className="text-slate-500 text-[8px] whitespace-nowrap shrink-0 ml-2">Range: 0-2500</span>
                   </div>
 
-                  {/* Visual Threshold Indicators Gauge Bar */}
                   <div className="space-y-1">
-                    {/* Multi-Zone Threshold Track */}
                     <div className={`relative h-3 w-full bg-slate-950 rounded-full overflow-hidden border p-0.5 transition-all duration-300 ${
                       isExceededOptimal
                         ? 'border-rose-500/70 shadow-[0_0_10px_rgba(244,63,94,0.35)]'
                         : 'border-slate-800'
                     }`}>
-                      {/* Labeled Threshold Zones Layer */}
                       <div className="absolute inset-0 flex rounded-full overflow-hidden opacity-30 pointer-events-none">
-                        {/* 0-600 RPM (24%): Low Idle */}
                         <div className="w-[24%] bg-slate-700 border-r border-slate-600/50" title="Low Idle Zone (<600 RPM)" />
-                        {/* 600-1100 RPM (20%): Transition */}
                         <div className="w-[20%] bg-slate-600 border-r border-emerald-500/50" title="Warm Idle & Transition (600-1100 RPM)" />
-                        {/* 1100-1500 RPM (16%): OPTIMAL OPERATING RANGE */}
                         <div className="w-[16%] bg-emerald-500 border-r border-rose-500/80" title="Optimal Range (1100-1500 RPM)" />
-                        {/* 1500-1900 RPM (16%): Exceeds Optimal / High BSFC */}
                         <div className="w-[16%] bg-amber-500 border-r border-rose-600" title="Exceeds Optimal (1500-1900 RPM)" />
-                        {/* 1900-2500 RPM (24%): Critical Redline */}
                         <div className="w-[24%] bg-rose-600" title="Redline Over-rev (>1900 RPM)" />
                       </div>
 
-                      {/* Dynamic RPM Fill with Warning Glow */}
                       <div
                         className={`relative h-full rounded-full transition-all duration-300 ${
                           isExceededOptimal
@@ -994,14 +955,12 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                         style={{ width: `${engineRpmInfo.progress}%` }}
                       />
 
-                      {/* Threshold Pin: 1100 RPM (Min Optimal: 44%) */}
                       <div
                         className="absolute top-0 bottom-0 w-0.5 bg-emerald-400/90 pointer-events-none z-10"
                         style={{ left: '44%' }}
                         title="Optimal Minimum: 1100 RPM"
                       />
 
-                      {/* Threshold Pin: 1500 RPM (MAX OPTIMAL LIMIT: 60%) */}
                       <div
                         className={`absolute top-0 bottom-0 w-1 pointer-events-none z-10 transition-colors ${
                           isExceededOptimal
@@ -1012,7 +971,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                         title="Optimal Threshold Limit: 1500 RPM"
                       />
 
-                      {/* Threshold Pin: 1900 RPM (Governor Limit: 76%) */}
                       <div
                         className="absolute top-0 bottom-0 w-0.5 bg-rose-500 pointer-events-none z-10"
                         style={{ left: '76%' }}
@@ -1020,7 +978,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                       />
                     </div>
 
-                    {/* Visual Threshold Ticks & Indicator Labels */}
                     <div className="flex flex-wrap justify-between gap-x-3 text-[8px] font-mono text-slate-500 px-0.5 pt-0.5">
                       <span>0</span>
                       <span className="text-slate-400">800</span>
@@ -1038,7 +995,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     </div>
                   </div>
 
-                  {/* Warning Glow Alert when Exceeding Optimal Range */}
                   {isExceededOptimal && (
                     <div className="p-1.5 rounded-xl bg-rose-500/20 border border-rose-500/60 flex items-start gap-1.5 text-[9px] font-mono text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.3)] animate-pulse">
                       <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0 mt-0.5" />
@@ -1049,7 +1005,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     </div>
                   )}
 
-                  {/* Autonomous Live Engine Telemetry Status */}
                   <div className="flex items-center justify-between text-[9px] font-mono pt-1 border-t border-slate-800/80">
                     <span className="flex items-center gap-1.5 text-slate-400">
                       <span className={`w-1.5 h-1.5 rounded-full ${
@@ -1063,7 +1018,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                   </div>
                 </div>
 
-                {/* On Wheels RPM Sub-Panel */}
                 <div className="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 flex flex-col justify-between space-y-2">
                   <div className="flex justify-between items-center text-[11px] font-mono text-slate-400">
                     <span className="font-semibold text-cyan-300 flex items-center gap-1">
@@ -1090,30 +1044,23 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     <span className={wheelRpmInfo.color}>{wheelRpmInfo.label}</span>
                   </div>
 
-                  {/* Wheel RPM Visual Threshold Track */}
                   <div className="space-y-1">
                     <div className="relative h-3 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
                       <div className="absolute inset-0 flex rounded-full overflow-hidden opacity-25 pointer-events-none">
-                        {/* 0-150 RPM (Yard) */}
                         <div className="w-[30%] bg-slate-700 border-r border-slate-600" />
-                        {/* 150-320 RPM (City) */}
                         <div className="w-[34%] bg-cyan-600 border-r border-emerald-500" />
-                        {/* 320-420 RPM (Highway Cruise Optimal) */}
                         <div className="w-[20%] bg-emerald-500 border-r border-rose-500" />
-                        {/* 420+ (Over Speed) */}
                         <div className="w-[16%] bg-rose-600" />
                       </div>
                       <div
                         className="relative h-full bg-cyan-400 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(6,182,212,0.6)]"
                         style={{ width: `${Math.min(100, Math.max(0, (wheelRpm / 500) * 100))}%` }}
                       />
-                      {/* Threshold Pin: 320 RPM (Highway cruise start: 64%) */}
                       <div
                         className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 pointer-events-none z-10"
                         style={{ left: '64%' }}
                         title="Highway Cruise Start: 320 RPM"
                       />
-                      {/* Threshold Pin: 420 RPM (Gov Speed limit: 84%) */}
                       <div
                         className="absolute top-0 bottom-0 w-0.5 bg-rose-400 pointer-events-none z-10"
                         style={{ left: '84%' }}
@@ -1135,7 +1082,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     </div>
                   </div>
 
-                  {/* Live Wheel Telematics Stream Info */}
                   <div className="flex items-center justify-between text-[9px] font-mono pt-1 border-t border-slate-800/80 text-slate-400">
                     <span className="flex items-center gap-1.5 text-cyan-300">
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
@@ -1147,7 +1093,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </div>
             )}
 
-            {/* Render ENGINE ONLY Mode */}
             {rpmDisplayMode === 'ENGINE' && (
               <div className={`p-3 sm:p-3.5 rounded-2xl transition-all duration-300 space-y-3 ${
                 isExceededOptimal
@@ -1190,7 +1135,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                   </div>
                 </div>
 
-                {/* Operating Range Bands Visual Breakdown */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[9px] font-mono">
                   <div className={`p-1.5 rounded-xl text-center border ${
                     engineRpm < 600 ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold' : 'bg-slate-950/60 border-slate-800 text-slate-400'
@@ -1235,14 +1179,12 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                   </div>
                 </div>
 
-                {/* Expanded Visual Threshold Track Bar */}
                 <div className="space-y-1">
                   <div className={`relative h-4 w-full bg-slate-950 rounded-full overflow-hidden border p-0.5 transition-all duration-300 ${
                     isExceededOptimal
                       ? 'border-rose-500/80 shadow-[0_0_14px_rgba(244,63,94,0.4)]'
                       : 'border-slate-800'
                   }`}>
-                    {/* Visual Segment Backgrounds */}
                     <div className="absolute inset-0 flex rounded-full overflow-hidden opacity-30 pointer-events-none">
                       <div className="w-[24%] bg-slate-700 border-r border-slate-600" />
                       <div className="w-[20%] bg-slate-600 border-r border-emerald-500" />
@@ -1251,7 +1193,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                       <div className="w-[24%] bg-rose-600" />
                     </div>
 
-                    {/* Active Dynamic Progress Fill */}
                     <div
                       className={`relative h-full rounded-full transition-all duration-300 ${
                         isExceededOptimal
@@ -1263,14 +1204,11 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                       style={{ width: `${engineRpmInfo.progress}%` }}
                     />
 
-                    {/* Visual Threshold Pins */}
-                    {/* 1100 RPM (44%) */}
                     <div
                       className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 pointer-events-none z-10"
                       style={{ left: '44%' }}
                       title="Optimal Minimum: 1100 RPM"
                     />
-                    {/* 1500 RPM (60%) THRESHOLD LIMIT */}
                     <div
                       className={`absolute top-0 bottom-0 w-1 pointer-events-none z-10 transition-colors ${
                         isExceededOptimal
@@ -1280,7 +1218,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                       style={{ left: '60%' }}
                       title="Optimal Maximum Threshold: 1500 RPM"
                     />
-                    {/* 1900 RPM (76%) */}
                     <div
                       className="absolute top-0 bottom-0 w-0.5 bg-rose-500 pointer-events-none z-10"
                       style={{ left: '76%' }}
@@ -1288,7 +1225,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                     />
                   </div>
 
-                  {/* Threshold Indicators Legend */}
                   <div className="flex justify-between text-[9px] font-mono text-slate-500 px-1 pt-0.5">
                     <span>0 (Stop)</span>
                     <span className="text-slate-400">600 (Idle)</span>
@@ -1307,7 +1243,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                   </div>
                 </div>
 
-                {/* Exceeded Optimal Warning Banner with Actionable Advisory */}
                 {isExceededOptimal && (
                   <div className="p-2.5 rounded-2xl bg-rose-500/20 border border-rose-500/70 text-rose-200 text-xs font-mono shadow-[0_0_20px_rgba(244,63,94,0.35)] animate-pulse flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                     <div className="flex items-start gap-2">
@@ -1329,7 +1264,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                   </div>
                 )}
 
-                {/* Autonomous Live Telemetry Stream Indicator */}
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[10px] font-mono">
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full ${
@@ -1346,7 +1280,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </div>
             )}
 
-            {/* Render WHEELS ONLY Mode */}
             {rpmDisplayMode === 'WHEELS' && (
               <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -1380,7 +1313,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
                   </div>
                 </div>
 
-                {/* Autonomous Wheel Telemetry Stream Status */}
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[10px] font-mono">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
@@ -1391,7 +1323,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </div>
             )}
 
-            {/* Expandable 4-Corner Wheel Speed Sensors Breakdown */}
             <div className="pt-1.5 border-t border-slate-800/80">
               <button
                 onClick={() => setShowWheelCorners(!showWheelCorners)}
@@ -1443,7 +1374,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
             </div>
           </div>
 
-          {/* Card 3: Tire Pressure & Radial TPMS (Col 3 on lg) */}
           <div className="2xl:col-span-3 p-3 sm:p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between space-y-2.5">
             <div className="flex justify-between items-center text-xs text-slate-400 font-mono">
               <span className="flex items-center gap-1 font-semibold text-slate-200">
@@ -1476,7 +1406,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </button>
             </div>
 
-            {/* Individual Wheel Corner Buttons */}
             <div className="pt-2 border-t border-slate-800/80">
               <div className="text-[10px] uppercase tracking-wider text-slate-400 font-mono mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                 <span>Quick Wheel Position Select:</span>
@@ -1512,7 +1441,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
               </div>
             </div>
 
-            {/* Live TPMS Autonomous Telemetry Stream */}
             <div className="pt-2 border-t border-slate-800/80 space-y-1 text-[10px] font-mono">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1 text-slate-400">
@@ -1529,7 +1457,6 @@ export const TelemetryGauges: React.FC<TelemetryGaugesProps> = ({
           </div>
         </div>
       </div>
-      {/* Tire PSI Manager Modal */}
       <TirePsiManagerModal
         isOpen={isTireModalOpen}
         onClose={() => setIsTireModalOpen(false)}

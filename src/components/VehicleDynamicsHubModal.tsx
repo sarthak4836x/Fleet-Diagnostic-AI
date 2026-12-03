@@ -65,7 +65,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
   useBodyScrollLock(isOpen);
 
   const [selectedTab, setActiveTab] = useState<DynamicsHubTab>(initialTab);
-  // The profile tab only drives the simulator, so it is never the open tab without one
   const activeTab: DynamicsHubTab = canSimulate ? selectedTab : 'load';
   const [draftLoadKg, setDraftLoadKg] = useState<number>(vehicleLoadKg);
   const [draftPreset, setDraftPreset] = useState<VehicleLoadPreset>(loadPreset);
@@ -73,7 +72,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
   const [draftGrade, setDraftGrade] = useState<number>(gradePct || 7.5);
   const [showAppliedToast, setShowAppliedToast] = useState(false);
 
-  // Sync state if opened with different props
   React.useEffect(() => {
     if (isOpen) {
       setDraftLoadKg(vehicleLoadKg);
@@ -86,32 +84,25 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
 
   if (!isOpen) return null;
 
-  // Base specs for commercial vehicle tare vs legal GVW
-  const tareWeightKg = 11500; // Unladen chassis & cabin tare
-  const ratedLegalGvwKg = 40000; // 40 Tonne legal gross vehicle weight rating
+  const tareWeightKg = 11500;
+  const ratedLegalGvwKg = 40000;
   const payloadKg = Math.max(0, draftLoadKg - tareWeightKg);
   const isOverloaded = draftLoadKg > ratedLegalGvwKg;
   const overloadExcessKg = Math.max(0, draftLoadKg - ratedLegalGvwKg);
   const loadPercentage = Math.round((draftLoadKg / ratedLegalGvwKg) * 100);
 
-  // Axle distributions (6x4 or Multi-axle commercial layout)
   const steerAxleKg = Math.round(draftLoadKg * 0.16);
   const driveAxleKg = Math.round(draftLoadKg * 0.48);
   const trailerAxleKg = Math.round(draftLoadKg * 0.36);
 
-  // Pneumatic Air Suspension Pressure (SPN 875 / SAE J1939 Bellows bar)
   const airBellowsBar = Number((2.0 + (draftLoadKg / ratedLegalGvwKg) * 5.2).toFixed(1));
 
-  // Dynamic engine load offset under steady cruise
   const engineLoadOffsetPct = Math.round(((draftLoadKg - ratedLegalGvwKg) / ratedLegalGvwKg) * 40);
 
-  // Fuel Consumption Penalty factor
   const fuelPenaltyPct = Math.round(((draftLoadKg - ratedLegalGvwKg) / ratedLegalGvwKg) * 55);
 
-  // Kinetic Braking Distance Multiplier
   const brakingDistanceFactor = Number((0.9 + (draftLoadKg / ratedLegalGvwKg) * 0.6).toFixed(2));
 
-  // Projected Dynamic Engine Performance for current merged state
   const projectedMetrics = (() => {
     let baseRpm = 1450;
     let baseSpeed = 72;
@@ -119,12 +110,10 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
     let baseCoolant = 88;
     let baseFuelRate = 22.5;
 
-    // Modulate by Load
     const loadFactor = draftLoadKg / ratedLegalGvwKg;
     baseLoad = Math.round(baseLoad * (0.65 + loadFactor * 0.35));
     baseFuelRate = Number((baseFuelRate * (0.7 + loadFactor * 0.35)).toFixed(1));
 
-    // Modulate by Driving Profile
     if (draftCondition === 'hill_climb') {
       const gradeFactor = draftGrade / 8.0;
       baseRpm = Math.round(1850 + gradeFactor * 240);
@@ -141,7 +130,7 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
       baseRpm = 1720;
       baseSpeed = 58;
       baseLoad = Math.min(96, baseLoad + 18);
-      baseCoolant = 112; // Overheat threshold
+      baseCoolant = 112;
       baseFuelRate = Number((baseFuelRate * 1.3).toFixed(1));
     } else if (draftCondition === 'traffic') {
       baseRpm = 1100;
@@ -192,7 +181,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl text-slate-100 animate-in zoom-in-95 my-auto overflow-hidden"
       >
-        {/* Header */}
         <div className="flex items-start justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-slate-950/95">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 sm:w-10 sm:h-10 mt-0.5 shrink-0 rounded-3xl bg-gradient-to-br from-amber-500/20 via-cyan-500/20 to-emerald-500/20 border border-slate-700 flex items-center justify-center text-amber-400 shadow-inner">
@@ -236,7 +224,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
           </div>
         </div>
 
-        {/* Live Unified Dynamics Relationship Banner */}
         <div className="bg-slate-950/90 px-4 sm:px-6 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-1.5 text-amber-300">
@@ -246,7 +233,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
               <span className="text-[10px] text-slate-500">({loadPercentage}%)</span>
             </div>
 
-            {/* Terrain, telematics and projections describe the simulator, not this vehicle's real values */}
             {canSimulate && (<>
             <div className="hidden sm:block text-slate-700">•</div>
 
@@ -282,7 +268,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
           )}
         </div>
 
-        {/* Tab Navigation */}
         <div className="flex border-b border-slate-800 bg-slate-950/50 px-4 sm:px-6 gap-2 pt-2 text-xs font-mono">
           <button
             onClick={() => setActiveTab('load')}
@@ -317,12 +302,9 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
           )}
         </div>
 
-        {/* Content Body */}
         <div className="p-4 sm:p-6 overflow-y-auto max-h-[60vh] space-y-5">
-          {/* TAB 1: VEHICLE LOAD EMULATOR */}
           {activeTab === 'load' && (
             <div className="space-y-5">
-              {/* Presets Grid */}
               <div>
                 <label className="block text-xs font-mono text-slate-400 uppercase tracking-wider mb-2">
                   Standard Commercial Load Presets:
@@ -403,7 +385,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                 </div>
               </div>
 
-              {/* Dynamic Weight Slider Control */}
               <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-3xl space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono text-slate-300 font-semibold flex items-center gap-2">
@@ -439,7 +420,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                 </div>
               </div>
 
-              {/* Overload Alert Notification */}
               {isOverloaded && (
                 <div className="p-3.5 bg-rose-500/10 border border-rose-500/40 rounded-3xl text-rose-200 text-xs flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
@@ -454,7 +434,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                 </div>
               )}
 
-              {/* Multi-Axle Distribution Cards */}
               <div>
                 <label className="block text-xs font-mono text-slate-400 uppercase tracking-wider mb-2">
                   Multi-Axle Bogie Weight Distribution (SAE J1939):
@@ -486,7 +465,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                 </div>
               </div>
 
-              {/* Physical Telemetry Derivatives */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
                 <div className="p-2.5 bg-slate-950/60 border border-slate-800 rounded-3xl">
                   <div className="text-[10px] text-slate-400">Suspension Bellows</div>
@@ -519,7 +497,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
             </div>
           )}
 
-          {/* TAB 2: DRIVING & TERRAIN PROFILES */}
           {activeTab === 'profile' && canSimulate && (
             <div className="space-y-5">
               <div>
@@ -527,7 +504,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                   Select Active Terrain & Driving Dynamics:
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Hill Climb */}
                   <button
                     type="button"
                     onClick={() => setDraftCondition('hill_climb')}
@@ -551,7 +527,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                     </p>
                   </button>
 
-                  {/* Flat Highway Cruise */}
                   <button
                     type="button"
                     onClick={() => setDraftCondition('cruise')}
@@ -575,7 +550,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                     </p>
                   </button>
 
-                  {/* Thermal Overheat Stress */}
                   <button
                     type="button"
                     onClick={() => setDraftCondition('overheat')}
@@ -599,7 +573,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                     </p>
                   </button>
 
-                  {/* Stop-and-Go City Traffic */}
                   <button
                     type="button"
                     onClick={() => setDraftCondition('traffic')}
@@ -624,7 +597,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                   </button>
                 </div>
 
-                {/* Dynamic Route Cycle option */}
                 <button
                   type="button"
                   onClick={() => setDraftCondition('route_cycle')}
@@ -649,7 +621,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                 </button>
               </div>
 
-              {/* Dynamic Slope Grade % Slider (when Hill Climb is selected) */}
               {draftCondition === 'hill_climb' && (
                 <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-3xl space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -676,7 +647,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
                 </div>
               )}
 
-              {/* Merged Physics Preview Card */}
               <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-3xl space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
@@ -713,7 +683,6 @@ export const VehicleDynamicsHubModal: React.FC<VehicleDynamicsHubModalProps> = (
           )}
         </div>
 
-        {/* Footer Actions */}
         <div className="px-5 py-3.5 border-t border-slate-800 bg-slate-950/95 flex items-center justify-between gap-3">
           <div className="text-xs text-slate-400 font-mono hidden sm:block">
             {showAppliedToast ? (

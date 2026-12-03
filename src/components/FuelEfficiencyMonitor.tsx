@@ -31,7 +31,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
   isEditable,
   onChangeTelemetry,
 }) => {
-  // Fuel economy in km/l
   const currentKml =
     snapshot.telemetry.instant_kml ??
     fuelResult?.current_kml ??
@@ -40,13 +39,11 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
   const baselineKml = fuelResult?.baseline_expected_kml ?? 5.2;
   const kmlDelta = Number((currentKml - baselineKml).toFixed(2));
 
-  // Fuel flow rate in L/h
   const fuelRateLph =
     snapshot.telemetry.fuel_rate_lph ??
     fuelResult?.fuel_rate_lph ??
     (snapshot.telemetry.fuel_rate_gph ? Number((snapshot.telemetry.fuel_rate_gph * 3.78541).toFixed(1)) : 42.4);
 
-  // Speed in KMPH
   const speedKmh =
     snapshot.telemetry.speed_kmh ??
     (snapshot.telemetry.speed_mph ? Math.round(snapshot.telemetry.speed_mph * 1.60934) : 75);
@@ -54,7 +51,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
   const tirePsi = snapshot.telemetry.tire_pressure_psi ?? 84;
   const sootGrams = snapshot.telemetry.soot_level_g ?? 24.5;
 
-  // Monthly savings in INR
   const monthlySavingsInr =
     fuelResult?.estimated_monthly_savings_inr ??
     (fuelResult?.estimated_monthly_savings_usd ? fuelResult.estimated_monthly_savings_usd * 84 : 185000);
@@ -71,7 +67,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col h-full space-y-4 sm:space-y-5 min-w-0">
-      {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-3xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
@@ -113,9 +108,7 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
         </div>
       </div>
 
-      {/* Metrics Row (Updated to km/l, L/h, KMPH, INR ₹) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1">
-        {/* Instant km/l */}
         <div className="bg-slate-950 border border-slate-800/80 rounded-3xl p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-400 text-xs font-mono mb-1">
             <span>Instant Fuel Economy</span>
@@ -158,7 +151,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
           )}
         </div>
 
-        {/* Fuel Flow Rate (L/h) */}
         <div className="bg-slate-950 border border-slate-800/80 rounded-3xl p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-400 text-xs font-mono mb-1">
             <span>Fuel Burn Rate</span>
@@ -198,7 +190,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
           )}
         </div>
 
-        {/* DPF Soot & Tire Drag Factor */}
         <div className="bg-slate-950 border border-slate-800/80 rounded-3xl p-3.5 flex flex-col justify-between min-w-0">
           <div className="flex items-start justify-between text-slate-400 text-xs font-mono mb-1 gap-2">
             <span className="break-words line-clamp-2">DPF Soot & Tire Drag</span>
@@ -217,7 +208,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
           </div>
         </div>
 
-        {/* Potential Monthly Diesel Savings in INR (₹) */}
         <div className="bg-slate-950 border border-slate-800/80 rounded-3xl p-3.5 flex flex-col justify-between border-amber-500/30 min-w-0">
           <div className="flex items-start justify-between text-amber-400 text-xs font-mono mb-1 gap-2">
             <span className="break-words line-clamp-2">Potential Monthly Diesel Savings</span>
@@ -235,7 +225,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
         </div>
       </div>
 
-      {/* Deviations & Root Causes */}
       <div className="space-y-3 flex-1 flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-mono flex items-center gap-1.5">
@@ -280,7 +269,6 @@ export const FuelEfficiencyMonitor: React.FC<FuelEfficiencyMonitorProps> = ({
         </div>
       </div>
 
-      {/* Actionable Recommendations for Workshop & Fleet */}
       <div className="p-4 rounded-3xl bg-slate-950/90 border border-slate-800 flex-1">
         <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 font-mono mb-3 flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />

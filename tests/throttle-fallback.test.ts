@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-// A shared store whose counter call always fails (e.g. Redis rejecting the script) while plain reads
-// and writes work. Sign-in, reset codes and the lockout must keep working by counting in this process.
 vi.mock('../server/kvStore', async () => {
   const actual = await vi.importActual<typeof import('../server/kvStore')>('../server/kvStore');
   const inner = actual.memoryStore();

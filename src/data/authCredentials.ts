@@ -1,12 +1,5 @@
 import { AuthUser, UserRole } from '../types';
 
-// SECURITY NOTE
-// -------------
-// This file is bundled into the browser, so it must NEVER contain passwords,
-// security answers or any other secret. It only holds the public operator
-// profile data the UI needs (names, roles, badges). All credential checks run
-// on the server (see server/auth.ts) against salted scrypt hashes.
-
 export interface RoleCredential {
   email: string;
   aliases: string[];
@@ -116,7 +109,6 @@ export const ROLE_CREDENTIALS: Record<UserRole, RoleCredential> = {
   },
 };
 
-
 export type AuthResult =
   | { success: true; user: AuthUser; error?: undefined }
   | { success: false; error: string; user?: undefined };
@@ -132,7 +124,6 @@ async function postJson(url: string, body?: unknown): Promise<{ ok: boolean; sta
   return { ok: res.ok, status: res.status, data };
 }
 
-/** Verify credentials on the server. On success the server sets an HttpOnly session cookie. */
 export async function authenticateUser(identifier: string, password: string): Promise<AuthResult> {
   if (!identifier.trim()) return { success: false, error: 'Enter your email or username.' };
   if (!password) return { success: false, error: 'Enter your password.' };
@@ -145,7 +136,6 @@ export async function authenticateUser(identifier: string, password: string): Pr
   }
 }
 
-/** Restore an existing session from the HttpOnly cookie (if any). `reason` says why the server refused it. */
 export async function fetchCurrentSession(): Promise<{ user: AuthUser | null; reason?: string }> {
   try {
     const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
@@ -162,17 +152,14 @@ export async function logoutSession(): Promise<void> {
   try {
     await postJson('/api/auth/logout');
   } catch {
-    // ignore - local state is cleared regardless
   }
 }
 
-/** Create an operator account (requires approve_access_requests). Returns a one-time temporary password. */
 export async function createOperatorAccount(input: {
   name: string;
   email: string;
   role: UserRole;
   depot?: string;
-  /** Only a developer sends this; the server places everyone else's new user in their own fleet. */
   fleetId?: string;
 }): Promise<{ success: boolean; error?: string; temporaryPassword?: string; user?: AuthUser }> {
   try {

@@ -9,7 +9,6 @@ export type FleetTone = 'normal' | 'warning' | 'critical';
 const TONE_LABEL: Record<FleetTone, string> = { normal: 'Normal', warning: 'Warning', critical: 'Critical' };
 const TONE_ORDER: Record<FleetTone, number> = { critical: 0, warning: 1, normal: 2 };
 
-/** One status for a vehicle: its recorded status, or (when it has none) warning if it reports any fault code. */
 export function vehicleTone(v: Pick<FleetVehicle, 'status' | 'telemetry'>): FleetTone {
   const s = v.status;
   if (s === 'CRITICAL' || s === 'CRITICAL_STOP') return 'critical';
@@ -23,7 +22,6 @@ for (const d of TATA_MOTORS_BSVI_DTC_LIST) {
   if (!DTC_TITLES.has(d.code)) DTC_TITLES.set(d.code, d.title);
   if (!DTC_TITLES.has(d.baseCode)) DTC_TITLES.set(d.baseCode, d.title);
 }
-/** The catalogue title for a fault code, matching "P0192-00" or the bare "P0192". */
 export function dtcTitle(code: string): string {
   const base = code.split('-')[0];
   return DTC_TITLES.get(code) ?? DTC_TITLES.get(base) ?? DTC_DATABASE[code]?.title ?? DTC_DATABASE[base]?.title ?? 'Not in the fault code library';
@@ -79,7 +77,6 @@ export default function FleetOverviewHero({ vehicles, selectedVehicleId, onSelec
   );
 
   const total = vehicles.length;
-  // Ring segments in the order critical → warning → normal, each with a small gap.
   let offset = 0;
   const segments = (['critical', 'warning', 'normal'] as FleetTone[])
     .filter((t) => counts[t] > 0)
@@ -108,7 +105,6 @@ export default function FleetOverviewHero({ vehicles, selectedVehicleId, onSelec
       </div>
 
       <div className="flex flex-wrap gap-5 items-stretch">
-        {/* Fleet health ring */}
         <div className="glass-card flex-[1_1_300px] p-6 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -169,7 +165,6 @@ export default function FleetOverviewHero({ vehicles, selectedVehicleId, onSelec
           </a>
         </div>
 
-        {/* Vehicle tiles */}
         <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-3.5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-[19px] font-semibold text-white">Vehicles</h2>
@@ -214,7 +209,6 @@ export default function FleetOverviewHero({ vehicles, selectedVehicleId, onSelec
         </div>
       </div>
 
-      {/* Active faults */}
       <div id="active-faults" className="glass-card px-5 sm:px-6 py-5 flex flex-col gap-3.5 scroll-mt-24">
         <div>
           <h2 className="text-[19px] font-semibold text-white">Active faults</h2>

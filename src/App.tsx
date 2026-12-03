@@ -95,7 +95,7 @@ const APP_TABS: { id: AppTab; label: string; short: string; icon: React.Componen
   { id: 'fleet', label: 'Fleet', short: 'Fleet', icon: Truck, domId: 'tab-fleet-units-btn' },
 ];
 
-const loadInitialUser = (): AuthUser | null => null; // restored from the server session below
+const loadInitialUser = (): AuthUser | null => null;
 
 export default function App() {
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([]);
@@ -106,7 +106,6 @@ export default function App() {
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [signInNotice, setSignInNotice] = useState<string | undefined>(undefined);
 
-  // Restore an existing server session on page load
   useEffect(() => {
     let cancelled = false;
     fetchCurrentSession().then(({ user, reason }) => {
@@ -127,23 +126,19 @@ export default function App() {
   const fleetReady = fleetLoad === 'ready';
   const [currentSnapshot, setCurrentSnapshot] = useState<VehicleSnapshot>(INITIAL_MOCK_SNAPSHOT);
   
-  // Custom hook to evaluate active telemetry alerts
   const telemetryAlerts = useTelemetryAlerts(
     fleetReady && selectedVehicleId ? currentSnapshot?.telemetry : undefined,
     currentUser?.isDemoFleet === true
   );
 
-  // Diagnostic states - empty until a vehicle of the signed-in fleet is selected
   const [diagnosticResult, setDiagnosticResult] = useState<DiagnosticResult | null>(null);
   const [fuelResult, setFuelResult] = useState<FuelEfficiencyResult | null>(null);
   const [predictiveResult, setPredictiveResult] = useState<PredictiveMaintenanceResult | null>(null);
 
-  // Loading states
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAnalyzingFuel, setIsAnalyzingFuel] = useState(false);
   const [isAnalyzingPredictive, setIsAnalyzingPredictive] = useState(false);
 
-  // UI modes
   const [activeTab, setActiveTab] = useState<AppTab>('all');
   const [isEditable, setIsEditable] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -181,37 +176,28 @@ export default function App() {
   const [isGmpQuotaExceeded, setIsGmpQuotaExceeded] = useState(false);
 
   const vehicleLoadKgRef = useRef<number>(40000);
-  // --- CYBERSECURITY: HTTPS Redirect & Inspect Protection ---
   useEffect(() => {
-    // 1. Force HTTPS in production
     if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost' && !window.location.hostname.includes('127.0.0.1')) {
       window.location.href = 'https://' + window.location.host + window.location.pathname + window.location.search;
     }
 
-    // 2. Prevent right-click context menu
     const handleContextMenu = (e) => {
       e.preventDefault();
     };
 
-    // 3. Prevent DevTools keyboard shortcuts
     const handleKeyDown = (e) => {
-      // F12
       if (e.key === 'F12') {
         e.preventDefault();
       }
-      // Ctrl+Shift+I / Cmd+Option+I
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'i') {
         e.preventDefault();
       }
-      // Ctrl+Shift+J / Cmd+Option+J
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'j') {
         e.preventDefault();
       }
-      // Ctrl+Shift+C / Cmd+Option+C
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
         e.preventDefault();
       }
-      // Ctrl+U / Cmd+U (View Source)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
         e.preventDefault();
       }
@@ -251,14 +237,12 @@ export default function App() {
     isLoadEmulatorOpen ||
     isDynamicsHubOpen;
 
-  // Unconditionally ensure background scrolling is unlocked whenever no modals are active
   useEffect(() => {
     if (!isAnyModalOpen) {
       unlockBodyScroll(true);
     }
   }, [isAnyModalOpen]);
 
-  // Simulation timer and driving-cycle tick ref
   const simIntervalRef = useRef<number | null>(null);
   const simTickRef = useRef<number>(0);
   const simPhysicsRef = useRef({
@@ -270,17 +254,14 @@ export default function App() {
     soot: 24.5,
   });
 
-  // Client-side cache to prevent redundant API calls when toggling between vehicles
   const diagCacheRef = useRef<Record<string, DiagnosticResult>>({});
   const fuelCacheRef = useRef<Record<string, FuelEfficiencyResult>>({});
   const predCacheRef = useRef<Record<string, PredictiveMaintenanceResult>>({});
 
   const [isDbConnected, setIsDbConnected] = useState(false);
 
-  // Bumped whenever the fleet or user changes, so late answers for the old one are dropped
   const sessionEpochRef = useRef(0);
 
-  // Forget everything that belongs to the previous fleet or user
   const clearFleetView = () => {
     sessionEpochRef.current += 1;
     clearDiagnosticHistory();
@@ -303,7 +284,6 @@ export default function App() {
 
   const loadedFleetIdRef = useRef<string | undefined>(undefined);
 
-  // Load only the signed-in fleet from the server
   useEffect(() => {
     if (!currentUser) return;
     let cancelled = false;
@@ -313,7 +293,6 @@ export default function App() {
       clearFleetView();
     }
     setFleetLoad('loading');
-    // A refusal or a change of fleet while this load is in flight wins over its answer
     const epoch = sessionEpochRef.current;
 
     fetchFleet()
@@ -344,10 +323,9 @@ export default function App() {
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
 
-  // The fleet was suspended or removed while the app was open: drop its data and show the refused view
   useEffect(() => {
     return onFleetRefused((message) => {
-      if (!currentUserRef.current) return; // nobody is signed in, so there is nothing to refuse
+      if (!currentUserRef.current) return;
       stopSimulator();
       clearFleetView();
       setIsWorkOrderOpen(false);
@@ -359,7 +337,6 @@ export default function App() {
     });
   }, []);
 
-  /** Posts to an analysis endpoint. A fleet refusal is reported to the app before the failure is thrown. */
   const postAnalysis = async <T,>(url: string, body: unknown): Promise<T> => {
     const epoch = sessionEpochRef.current;
     const fleetSession = currentFleetSession();
@@ -369,7 +346,6 @@ export default function App() {
       body: JSON.stringify(body),
     });
     if (!response.ok) {
-      // A refusal for a fleet or user the app has since left must not touch the current one
       if (epoch === sessionEpochRef.current) await reportIfFleetRefused(response, fleetSession);
       throw new Error(`Server returned status ${response.status}`);
     }
@@ -382,19 +358,16 @@ export default function App() {
   const lastScanTimestampRef = useRef(0);
 
   const runAllAnalyses = async (snapshot: VehicleSnapshot, force = false) => {
-    // Strictly prevent concurrent scan executions or racing loops
     if (isAnalyzingLockRef.current) {
       return;
     }
 
     const now = Date.now();
-    // Enforce throttle: do not trigger auto runs if less than 2.5s elapsed since last scan
     if (now - lastScanTimestampRef.current < 2500 && !force) {
       return;
     }
 
     const vid = snapshot.vehicle_id;
-    // No analysis without a vehicle from the signed-in fleet
     if (!vid || vid !== selectedVehicleIdRef.current) return;
     if (!force && diagCacheRef.current[vid] && fuelCacheRef.current[vid] && predCacheRef.current[vid]) {
       setDiagnosticResult(diagCacheRef.current[vid]);
@@ -406,7 +379,6 @@ export default function App() {
     isAnalyzingLockRef.current = true;
     lastScanTimestampRef.current = now;
     try {
-      // Run analyses concurrently with Promise.all so all cards update synchronously in a single cycle
       await Promise.all([
         runDiagnostic(snapshot),
         runFuelAnalysis(snapshot),
@@ -419,7 +391,6 @@ export default function App() {
     }
   };
 
-  // Keep fresh snapshot reference for automated intervals without stale closures
   const currentSnapshotRef = useRef<VehicleSnapshot>(currentSnapshot);
   useEffect(() => {
     currentSnapshotRef.current = currentSnapshot;
@@ -435,7 +406,6 @@ export default function App() {
     isSimulatingRef.current = isSimulating;
   }, [isSimulating]);
 
-  // Scan Now: strictly on-demand execution to fetch fault codes, overall health score, and predictive maintenance
   const handleTriggerScanNow = () => {
     if (isAnalyzingLockRef.current || isDiagnosingRef.current) {
       return;
@@ -444,22 +414,18 @@ export default function App() {
     const activeSnapshot = currentSnapshotRef.current;
     const currentCodes = activeSnapshot.telemetry.active_dtc_codes || [];
 
-    // Dynamically update DPF Soot Mass value upon clicking Scan Now
     let updatedSoot = activeSnapshot.telemetry.soot_level_g || 18.4;
     const hasDpfFault = currentCodes.some(
       (c) => c === 'P2463' || c.startsWith('P244B') || c === 'P242F'
     );
 
     if (hasDpfFault) {
-      // DPF High Soot fault present: ensure soot is elevated into critical regeneration threshold (>28.5g)
       const delta = Number((Math.random() * 0.8 + 0.4).toFixed(2));
       updatedSoot = Number((Math.max(29.4, updatedSoot) + delta).toFixed(2));
     } else {
-      // Real-time sensor sampling delta (+0.7g to +1.6g active accumulation step)
       const delta = Number((Math.random() * 0.9 + 0.7).toFixed(2));
       updatedSoot = Number((updatedSoot + delta).toFixed(2));
       if (updatedSoot > 38.0) {
-        // Automatic stationary/highway regeneration cycle resets soot
         updatedSoot = 14.5;
       }
     }
@@ -473,12 +439,10 @@ export default function App() {
       },
     };
 
-    // Synchronize snapshot reference and simulation physics
     currentSnapshotRef.current = updatedSnapshot;
     setCurrentSnapshot(updatedSnapshot);
     simPhysicsRef.current.soot = updatedSoot;
 
-    // Synchronize vehicle in the fleet array so all views update
     setVehicles((prev) =>
       prev.map((v) => {
         if (v.vehicle_id === updatedSnapshot.vehicle_id) {
@@ -495,12 +459,10 @@ export default function App() {
       })
     );
 
-    // Invalidate caches to guarantee fresh scan results reflecting new soot mass and DTCs
     delete diagCacheRef.current[updatedSnapshot.vehicle_id];
     delete fuelCacheRef.current[updatedSnapshot.vehicle_id];
     delete predCacheRef.current[updatedSnapshot.vehicle_id];
 
-    // Trigger AI & diagnostic scan pipelines
     runAllAnalyses(updatedSnapshot, true);
   };
 
@@ -516,26 +478,21 @@ export default function App() {
     };
     currentSnapshotRef.current = snapshot;
     setCurrentSnapshot(snapshot);
-    // The baseline results belong to the sample truck, so only a demo fleet may start from them
     const isDemoBaseline = Boolean(currentUser?.isDemoFleet) && vehicleId === INITIAL_MOCK_SNAPSHOT.vehicle_id;
     if (isDemoBaseline) {
       diagCacheRef.current[vehicleId] ??= INITIAL_DIAGNOSTIC_RESULT;
       fuelCacheRef.current[vehicleId] ??= INITIAL_FUEL_RESULT;
       predCacheRef.current[vehicleId] ??= INITIAL_PREDICTIVE_RESULT;
     }
-    // Show this vehicle's own results, or none; never the previous vehicle's
     setDiagnosticResult(diagCacheRef.current[vehicleId] ?? null);
     setFuelResult(fuelCacheRef.current[vehicleId] ?? null);
     setPredictiveResult(predCacheRef.current[vehicleId] ?? null);
     setLastAnalyzedAt(isDemoBaseline ? 'Baseline Ready' : null);
   };
 
-  // Handle vehicle switch
   const handleSelectVehicle = (vehicleId: string) => selectVehicleFrom(vehicles, vehicleId);
 
-  // Add new vehicle to fleet
   const handleAddVehicle = async (newVehicle: FleetVehicle) => {
-    // The server must have the vehicle before anything is analysed or shown as added
     const epoch = sessionEpochRef.current;
     try {
       await saveVehicle(newVehicle);
@@ -546,7 +503,6 @@ export default function App() {
       );
     }
     if (epoch !== sessionEpochRef.current) return;
-    // A failed load left the list empty, so fetch the whole fleet rather than show one vehicle as if it were all of it
     if (fleetLoad === 'error') {
       selectedVehicleIdRef.current = newVehicle.vehicle_id;
       setFleetReloadTick((t) => t + 1);
@@ -558,7 +514,6 @@ export default function App() {
       return [newVehicle, ...filtered];
     });
 
-    // Automatically inspect the newly added vehicle
     selectedVehicleIdRef.current = newVehicle.vehicle_id;
     setSelectedVehicleId(newVehicle.vehicle_id);
     setDiagnosticResult(null);
@@ -577,9 +532,6 @@ export default function App() {
     setIsAddVehicleModalOpen(false);
   };
 
-  // User session management
-  // The session itself lives in an HttpOnly cookie set by the server; we only keep the
-  // public profile in React state (never in localStorage).
   const stopSimulator = () => {
     if (simIntervalRef.current) {
       clearInterval(simIntervalRef.current);
@@ -588,7 +540,6 @@ export default function App() {
     setIsSimulating(false);
   };
 
-  // A fleet that is not a demo must never run made-up telemetry, however the fleet changed
   useEffect(() => {
     if (!canSimulate && isSimulating) stopSimulator();
   }, [canSimulate, isSimulating]);
@@ -596,7 +547,6 @@ export default function App() {
   const handleLoginUser = (user: AuthUser) => {
     beginFleetSession();
     setSignInNotice(undefined);
-    // Switching to a different user is a sign-out followed by a sign-in: nothing may carry over
     if (currentUser && (currentUser.id !== user.id || currentUser.fleetId !== user.fleetId)) {
       loadedFleetIdRef.current = user.fleetId ?? '';
       stopSimulator();
@@ -606,9 +556,8 @@ export default function App() {
     setCurrentUser(user);
     removeLegacyVehicleCache();
     try {
-      localStorage.removeItem('fleetdiag_user'); // clean up data written by older versions
+      localStorage.removeItem('fleetdiag_user');
     } catch {
-      // ignore
     }
   };
 
@@ -623,7 +572,6 @@ export default function App() {
     void logoutSession();
   };
 
-  // 1. Run General AI Diagnostic
   const runDiagnostic = async (snapshotToDiagnose?: VehicleSnapshot) => {
     const payload = snapshotToDiagnose || currentSnapshot;
     const epoch = sessionEpochRef.current;
@@ -643,13 +591,11 @@ export default function App() {
       }
       setLastAnalyzedAt(new Date().toLocaleTimeString());
     } catch {
-      // Handled silently with fallback telemetry
     } finally {
       if (epoch === sessionEpochRef.current) setIsDiagnosing(false);
     }
   };
 
-  // 2. Run Fuel Efficiency Analysis
   const runFuelAnalysis = async (snapshotToDiagnose?: VehicleSnapshot) => {
     const payload = snapshotToDiagnose || currentSnapshot;
     const epoch = sessionEpochRef.current;
@@ -663,13 +609,11 @@ export default function App() {
         fuelCacheRef.current[payload.vehicle_id] = data;
       }
     } catch {
-      // Handled silently
     } finally {
       if (epoch === sessionEpochRef.current) setIsAnalyzingFuel(false);
     }
   };
 
-  // 3. Run Predictive Maintenance Analysis
   const runPredictiveAnalysis = async (vehicleId?: string, snapshotToDiagnose?: VehicleSnapshot) => {
     const targetId = vehicleId || selectedVehicleId;
     const found = vehicles.find((v) => v.vehicle_id === targetId);
@@ -689,15 +633,12 @@ export default function App() {
         predCacheRef.current[targetId] = data;
       }
     } catch {
-      // Handled silently
     } finally {
       if (epoch === sessionEpochRef.current) setIsAnalyzingPredictive(false);
     }
   };
 
-  // Toggle Live Streaming Simulation: sends mimicking data of vehicle to the scanner and live tracking
   const toggleSimulation = (forceState?: boolean) => {
-    // Strictly restricted to developer users only
     if (!canSimulate) {
       return;
     }
@@ -708,9 +649,7 @@ export default function App() {
         simIntervalRef.current = null;
       }
       setIsSimulating(false);
-      // Unlinked from scanMode: User's chosen scan mode remains untouched
     } else {
-      // When OBD stream comes alive, reset/initialize physics state for the active condition
       simPhysicsRef.current.climbTicks = 0;
       simPhysicsRef.current.coolant = currentSnapshot.telemetry.coolant_temp_c || 90;
       simPhysicsRef.current.rpm = currentSnapshot.telemetry.engine_rpm || 1350;
@@ -722,11 +661,9 @@ export default function App() {
         setCurrentGrade(0.0);
       }
       setIsSimulating(true);
-      // Unlinked from scanMode: Live button strictly sends mimicking data of vehicle to the scanner; Scan Now remains manual
     }
   };
 
-  // Effect for running the live autonomous telematics simulation with real-world powertrain conditions
   useEffect(() => {
     if (!isSimulating) {
       if (simIntervalRef.current) {
@@ -751,41 +688,29 @@ export default function App() {
       let baseKml = 4.3;
 
       if (simCondition === 'hill_climb') {
-        // Prolonged heavy mountain pass haul: transmission downshifts, RPM climbs, and coolant temperature continuously rises
         phys.climbTicks += 1;
         const progress = Math.min(1, phys.climbTicks / 10);
 
-        // Grade ramps into steep commercial incline (+4.5% up to +7.8%)
         const activeGrade = Number((4.5 + progress * 3.3).toFixed(1));
         setCurrentGrade(activeGrade);
 
-        // Downshifting into direct gears under steep grade resistance:
-        // RPM climbs progressively from ~1380 up to ~1950 - 2120 RPM (exceeding 1500 RPM optimal threshold)!
         const targetRpm = 1680 + Math.round(progress * 360) + Math.round(Math.sin(tick * 0.7) * 85);
         baseRpm = Math.min(2200, targetRpm);
 
-        // Engine Load is heavy haul torque (80% to 94%)
         baseLoad = Math.min(96, Math.round(78 + progress * 14 + Math.sin(tick * 0.5) * 3));
 
-        // Vehicle speed drops slightly under heavy uphill resistance (72 down to 58-64 km/h)
         baseSpeed = Math.max(54, Math.round(72 - progress * 12 + Math.sin(tick * 0.4) * 2));
 
-        // Coolant temperature starts rising continuously under intense diesel combustion!
-        // Rises step-by-step from 90°C up towards 103-105°C
         phys.coolant = Math.min(104, Number((phys.coolant + 0.45).toFixed(1)));
         baseCoolant = Math.round(phys.coolant);
 
-        // Pyrometer / EGT rises with sustained hill torque
         phys.exhaust = Math.min(575, Math.round(440 + progress * 125 + Math.sin(tick * 0.6) * 12));
         baseExhaust = phys.exhaust;
 
-        // Peak combustion temperatures elevate NOx output
         baseNox = Math.round(155 + progress * 75 + Math.sin(tick * 0.5) * 15);
 
-        // Instant fuel economy drops under grade incline haul
         baseKml = Number(Math.max(2.4, 3.6 - progress * 0.8).toFixed(2));
       } else if (simCondition === 'cruise') {
-        // Optimal highway cruise on flat terrain: temperatures stabilize, RPM in green zone
         setCurrentGrade(0.0);
         baseSpeed = Math.round(71 + Math.sin(tick * 0.3) * 3);
         baseRpm = Math.round(1360 + Math.sin(tick * 0.4) * 55);
@@ -816,7 +741,6 @@ export default function App() {
         baseKml = 0.5;
         phys.climbTicks += 1;
       } else if (simCondition === 'overheat') {
-        // Thermal stress runaway condition
         setCurrentGrade(6.0);
         baseRpm = Math.round(1760 + Math.sin(tick * 0.6) * 120);
         baseLoad = 88;
@@ -827,7 +751,6 @@ export default function App() {
         baseNox = 210;
         baseKml = 2.9;
       } else if (simCondition === 'traffic') {
-        // Urban congestion stop & go
         setCurrentGrade(0.0);
         const trafficPhase = tick % 16;
         if (trafficPhase < 6) {
@@ -853,7 +776,6 @@ export default function App() {
         baseExhaust = 380;
         baseNox = 115;
       } else {
-        // Route Cycle: autonomous 36-step rolling route alternating between climbs, crests, and flats
         const step = tick % 36;
         if (step >= 14 && step <= 26) {
           const climbProgress = (step - 14) / 12;
@@ -889,17 +811,12 @@ export default function App() {
         }
       }
 
-      // Dynamic Vehicle Load (GVW & Payload) physics influence
       const currentLoadKg = vehicleLoadKgRef.current || 40000;
       const loadWeightFactor = currentLoadKg / 40000;
-      // Adjust base engine load: lighter payload reduces load, overload increases load
       baseLoad = Math.min(100, Math.max(12, Math.round(baseLoad * (0.76 + loadWeightFactor * 0.24))));
-      // Adjust instant fuel economy: lighter payload improves KMPL, overload penalizes KMPL
       baseKml = Number(Math.max(1.8, (baseKml / (0.78 + loadWeightFactor * 0.22))).toFixed(2));
-      // Tire pressure slightly rises under extreme cargo load deflection
       const tireLoadBoost = currentLoadKg > 40000 ? ((currentLoadKg - 40000) / 10000) * 1.5 : 0;
 
-      // Add realistic micro-sensor jitter
       const rpmJitter = Math.floor(Math.random() * 16) - 8;
       const speedJitter = Math.floor(Math.random() * 3) - 1;
       const voltJitter = Number((Math.random() * 0.2 - 0.1).toFixed(1));
@@ -907,14 +824,12 @@ export default function App() {
 
       const simSpeed = Math.max(0, Math.min(85, baseSpeed + speedJitter));
       const simRpm = Math.max(600, Math.min(2200, baseRpm + rpmJitter));
-      // Wheel RPM derived from speed: rev/min = (speed_kmh * 1000) / (60 * 2 * PI * rolling_radius_0.525m)
       const simWheelRpm = Math.round((simSpeed * 1000) / (60 * 2 * Math.PI * 0.525));
       const simLoad = Math.max(10, Math.min(100, baseLoad + loadJitter));
       const simVolt = Number(Math.max(20, Math.min(30, baseVolt + voltJitter)).toFixed(1));
       const simFuelRate = Number(((simRpm / 1000) * (simLoad / 100) * 26 + 3.5).toFixed(1));
       const simTirePsi = Number((106.5 + tireLoadBoost + Math.sin(tick * 0.2) * 1.2).toFixed(1));
 
-      // Torque measurement (SAE J1939 EEC1 SPN 513)
       const hasDtcDerate = Boolean(currentSnapshot.telemetry.active_dtc_codes && currentSnapshot.telemetry.active_dtc_codes.length > 0);
       const torqueDeratePct = hasDtcDerate ? 25 : 0;
       const effectiveTorquePct = Math.min(100, Math.max(12, Math.round(simLoad * (1 - torqueDeratePct / 100))));
@@ -948,7 +863,6 @@ export default function App() {
         };
       });
 
-      // Subtly advance live GPS position along the highway corridor and sync dynamic telemetry
       setVehicles((prevVehicles) =>
         prevVehicles.map((v) => {
           if (v.vehicle_id === selectedVehicleId) {
@@ -994,7 +908,6 @@ export default function App() {
     };
   }, [isSimulating, selectedVehicleId, simCondition]);
 
-  // Update telemetry fields from sliders/buttons/developer console
   const handleUpdateTelemetry = (newTelemetry: any) => {
     let updatedSnapshot: VehicleSnapshot;
     setCurrentSnapshot((prev) => {
@@ -1013,7 +926,6 @@ export default function App() {
     const targetVehicleId = currentSnapshotRef.current.vehicle_id;
     const isDemoFleet = currentUser?.isDemoFleet === true;
 
-    // Synchronize vehicle in the fleet array so injected codes and overrides stay persistent
     setVehicles((prev) =>
       prev.map((v) => {
         if (v.vehicle_id === targetVehicleId) {
@@ -1033,34 +945,27 @@ export default function App() {
       })
     );
 
-    // Invalidate caches so clicking Scan Now triggers a fresh scan for this vehicle
     delete diagCacheRef.current[targetVehicleId];
     delete fuelCacheRef.current[targetVehicleId];
     delete predCacheRef.current[targetVehicleId];
 
-    // Once every code is cleared, the old diagnosis no longer applies. A demo fleet shows a
-    // ready-made "codes cleared" result; a real fleet shows none until it is scanned again.
     if (newTelemetry.active_dtc_codes && newTelemetry.active_dtc_codes.length === 0) {
       setDiagnosticResult(diagnosisAfterCodesCleared(isDemoFleet, new Date().toISOString()));
     }
   };
 
-  // Update active DTC codes with instant vehicle status & diagnostic clearing
   const handleUpdateCodes = (newCodes: string[]) => {
     handleUpdateTelemetry({ active_dtc_codes: newCodes });
   };
 
-  // Reset to prompt benchmark
   const handleResetBenchmark = () => {
     if (!currentUser?.isDemoFleet) return;
     selectVehicleFrom(vehicles, INITIAL_MOCK_SNAPSHOT.vehicle_id);
-    // the vehicle may have been edited; go back to the benchmark values
     currentSnapshotRef.current = INITIAL_MOCK_SNAPSHOT;
     setCurrentSnapshot(INITIAL_MOCK_SNAPSHOT);
     runAllAnalyses(INITIAL_MOCK_SNAPSHOT);
   };
 
-  // Load custom json from payload modal
   const handleLoadCustomJson = (customSnapshot: VehicleSnapshot) => {
     setCurrentSnapshot(customSnapshot);
     selectedVehicleIdRef.current = customSnapshot.vehicle_id;
@@ -1074,7 +979,6 @@ export default function App() {
   };
 
   const currentVehicleMeta = vehicles.find((v) => v.vehicle_id === currentSnapshot.vehicle_id);
-  // "Tata Prima 5530.S (Cummins ISBe 6.7L BSVI 300HP)" -> short title + spec line, so the title never wraps
   const makeModel = currentVehicleMeta?.make_model || 'Heavy-duty commercial vehicle';
   const specStart = makeModel.indexOf(' (');
   const vehicleTitle = specStart > 0 ? makeModel.slice(0, specStart) : makeModel;
@@ -1088,14 +992,12 @@ export default function App() {
     );
   }
 
-  // When logged out, require operator authentication via the Welcome Screen
   if (!currentUser) {
     return <WelcomeLoginScreen onLogin={handleLoginUser} notice={signInNotice} />;
   }
 
   return (
     <div className="min-h-screen glass-backdrop text-slate-100 flex flex-col selection:bg-amber-400 selection:text-slate-950">
-      {/* Google Maps Platform Demo Quota Banner */}
       {isGmpQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -1113,7 +1015,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Primary App Bar */}
       <Header
         alerts={telemetryAlerts}
         vehicles={vehicles}
@@ -1148,7 +1049,6 @@ export default function App() {
         onOpenDynamicsHub={handleOpenDynamicsHub}
       />
 
-      {/* Desktop: icon rail on the left; phones use the bottom tab bar */}
       <div className="flex-1 max-w-[1760px] mx-auto w-full min-w-0 px-4 lg:px-8 flex gap-6">
       {fleetReady && (
         <nav className="hidden md:block shrink-0 sticky top-20 self-start mt-5 no-print" aria-label="Sections">
@@ -1173,7 +1073,6 @@ export default function App() {
         </nav>
       )}
 
-      {/* Main Content Dashboard */}
       <main className="flex-1 w-full min-w-0 pt-3 pb-28 md:pb-12 space-y-5 sm:space-y-6">
         {!fleetReady ? (
           <EmptyFleetState
@@ -1194,7 +1093,6 @@ export default function App() {
           />
         )}
 
-        {/* Vehicle title: name on the left, key figures aligned to the right edge of the cards */}
         <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pt-2 sm:pt-4">
           <div className="min-w-0">
             <p className="text-[13px] font-medium text-slate-400 flex items-center gap-2">
@@ -1251,10 +1149,8 @@ export default function App() {
           </div>
         </section>
 
-        {/* TAB 1: ALL SYSTEMS OVERVIEW */}
         {activeTab === 'all' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 min-w-0">
-            {/* Real-Time Powertrain, Emissions, Speed, TPMS & Tachometer (Engine & Wheels RPM) Cluster on TOP */}
             <div className="lg:col-span-12 min-w-0">
             <TelemetryGauges
               telemetry={currentSnapshot.telemetry}
@@ -1270,7 +1166,6 @@ export default function App() {
             />
             </div>
 
-            {/* Primary Diagnostic Assessment */}
             <div className="lg:col-span-12 min-w-0">
             <DiagnosticSummary
               result={diagnosticResult}
@@ -1280,7 +1175,6 @@ export default function App() {
             />
             </div>
 
-            {/* Fuel Efficiency Monitor Summary (Equal 6-col balanced grid with Maintenance) */}
             <div className="lg:col-span-12 xl:col-span-6 flex flex-col min-w-0">
             <FuelEfficiencyMonitor
               snapshot={currentSnapshot}
@@ -1293,7 +1187,6 @@ export default function App() {
             />
             </div>
 
-            {/* Predictive Maintenance & Recurring Trends (Equal 6-col balanced grid) */}
             <div className="lg:col-span-12 xl:col-span-6 flex flex-col min-w-0">
             <PredictiveMaintenancePanel
               snapshot={currentSnapshot}
@@ -1308,10 +1201,8 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: DIAGNOSTICS & DTCS */}
         {activeTab === 'diagnostics' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 min-w-0">
-            {/* Real-Time Powertrain, Emissions, Speed, TPMS & Tachometer Cluster on TOP */}
             <div className="lg:col-span-12 min-w-0">
             <TelemetryGauges
               telemetry={currentSnapshot.telemetry}
@@ -1351,7 +1242,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: FUEL EFFICIENCY & DYNAMICS */}
         {activeTab === 'fuel' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 min-w-0">
             <div className="lg:col-span-12 min-w-0">
@@ -1381,7 +1271,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: PREDICTIVE MAINTENANCE & 90-DAY TRENDS */}
         {activeTab === 'predictive' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 min-w-0">
             <div className="lg:col-span-12 min-w-0">
@@ -1397,7 +1286,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 5: GPS MINI-MAP & CORRIDOR ROUTE */}
         {activeTab === 'map' && currentVehicleMeta && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-3xl p-4">
@@ -1434,7 +1322,6 @@ export default function App() {
               onOpenModal={() => setIsMiniMapOpen(true)}
             />
 
-            {/* Fuel & Telemetry quick stats for context */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-1 font-mono text-xs">
                 <div className="text-slate-400 uppercase text-[10px]">Location Description</div>
@@ -1459,7 +1346,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 6: FLEET ROSTER & VEHICLE MANAGEMENT */}
         {activeTab === 'fleet' && (
           <FleetRosterPanel
             vehicles={vehicles}
@@ -1478,7 +1364,6 @@ export default function App() {
       </main>
       </div>
 
-      {/* Phone: bottom tab bar */}
       {fleetReady && (
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 apple-tabbar no-print" aria-label="Sections">
         <div className="flex" role="tablist">
@@ -1499,7 +1384,6 @@ export default function App() {
         FleetDiag AI · Heavy-duty commercial vehicle diagnostics
       </footer>
 
-      {/* Authentication & User Profile Modal */}
       <LoginModal
         key={`login-${currentUser?.id}`}
         isOpen={isLoginModalOpen}
@@ -1537,7 +1421,6 @@ export default function App() {
         }}
       />
 
-      {/* Developer-only Fleets screen. Rendered outside the guarded dashboard so it works in empty, loading and error states. */}
       <FleetsModal
         isOpen={isFleetsOpen && currentUser?.role === 'developer'}
         onClose={() => setIsFleetsOpen(false)}
@@ -1552,7 +1435,6 @@ export default function App() {
         fleetName={currentUser?.fleetName}
       />
 
-      {/* Add New Commercial Fleet Vehicle Modal */}
       <AddVehicleModal
         isOpen={isAddVehicleModalOpen}
         onClose={() => setIsAddVehicleModalOpen(false)}
@@ -1560,7 +1442,6 @@ export default function App() {
         existingVehicleIds={vehicles.map((v) => v.vehicle_id)}
       />
 
-      {/* Printable Work Order Modal */}
       <WorkOrderModal
         isOpen={isWorkOrderOpen && fleetReady}
         onClose={() => setIsWorkOrderOpen(false)}
@@ -1569,7 +1450,6 @@ export default function App() {
         vehicleMeta={currentVehicleMeta}
       />
 
-      {/* JSON Payload and Schema Inspector Modal */}
       <JsonPayloadModal
         isOpen={isJsonModalOpen && fleetReady}
         onClose={() => setIsJsonModalOpen(false)}
@@ -1581,7 +1461,6 @@ export default function App() {
         onLoadCustomJson={handleLoadCustomJson}
       />
 
-      {/* Tata Motors BSVI DTC Manual & Troubleshooting Modal */}
       <TataMotorsDtcModal
         isOpen={isTataManualOpen && fleetReady}
         onClose={() => setIsTataManualOpen(false)}
@@ -1591,14 +1470,12 @@ export default function App() {
         }}
       />
 
-      {/* Commercial Vehicle Sensor Specifications & Definitions Modal */}
       <SensorDefinitionsModal
         isOpen={isSensorModalOpen && fleetReady}
         onClose={() => setIsSensorModalOpen(false)}
         telemetry={currentSnapshot.telemetry}
       />
 
-      {/* Dedicated Fullscreen Live GPS Tracking Feed Modal with Background Scroll Lock */}
       {currentVehicleMeta && (
         <LiveTrackingModal
           isOpen={isMiniMapOpen}
@@ -1611,7 +1488,6 @@ export default function App() {
         />
       )}
 
-      {/* Unified Vehicle Dynamics, Load & Driving Profile Hub Modal */}
       <VehicleDynamicsHubModal
         isOpen={(isDynamicsHubOpen || isLoadEmulatorOpen) && fleetReady}
         onClose={() => {
@@ -1639,7 +1515,6 @@ export default function App() {
         }}
       />
 
-      {/* Lead Developer Command Console Modal (Restricted strictly to Lead Dev Sarthak Gohil) */}
       {isLeadDeveloper && fleetReady && (
         <DeveloperCommandModal
           isOpen={isDeveloperConsoleOpen}

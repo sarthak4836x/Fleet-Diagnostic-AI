@@ -110,7 +110,7 @@ describe('fleet membership', () => {
     expect(res.body.code).toBe('FLEET_REFUSED');
     expect(login.body.code).toBe('FLEET_REFUSED');
     expect(me.body.reason).toBe('This fleet has been suspended.');
-    const again = await call(agent).get('/api/auth/me'); // the refused session was cleared, so the reason shows once
+    const again = await call(agent).get('/api/auth/me');
     expect(again.body).toEqual({ user: null });
 
     const events = getAuditLog(50).map((e: { type: string; details: string }) => `${e.type} ${e.details}`);
@@ -153,7 +153,7 @@ describe('fleet membership', () => {
     const body = { name: 'N', email: 'n1@example.com', role: 'technician' };
     const made = await call(director).post('/api/auth/accounts', { ...body, fleetId: f.id });
     expect(made.status).toBe(201);
-    expect(made.body.user.fleetId).toBe('flt_demo'); // a supplied fleet is ignored
+    expect(made.body.user.fleetId).toBe('flt_demo');
     const refused = await call(dev).post('/api/auth/accounts', { ...body, email: 'n2@example.com' });
     expect(refused.status).toBe(400);
     expect(refused.body.error).toBe('Add this user from the Fleets screen.');

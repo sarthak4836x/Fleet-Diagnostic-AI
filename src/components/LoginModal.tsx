@@ -133,20 +133,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   initialTab = 'signin',
 }) => {
   const [activeTab, setActiveTab] = useState<'signin' | 'signup' | 'approvals' | 'reset'>(initialTab);
-  // The sample people belong to the Demo fleet; a customer must never see them
   const showSamples = currentUser?.isDemoFleet === true;
   const [signInMode, setSignInMode] = useState<'quick' | 'custom'>(showSamples ? 'quick' : 'custom');
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [selectedSwitchUser, setSelectedSwitchUser] = useState<AuthUser | null>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
-  // Sign In Form States
   const [signInEmail, setSignInEmail] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
   const [signInRole, setSignInRole] = useState<UserRole>('technician');
   const [signInError, setSignInError] = useState<string | null>(null);
 
-  // Sign Up Form States
   const [signUpName, setSignUpName] = useState('');
   const [signUpEmail, setSignUpEmail] = useState('');
   const [signUpPassword, setSignUpPassword] = useState('');
@@ -159,7 +156,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [submittedRequest, setSubmittedRequest] = useState<SignupAccessRequest | null>(null);
   const [approvalNotice, setApprovalNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
-  // Pending Access Requests (persisted in localStorage)
   const [requests, setRequests] = useState<SignupAccessRequest[]>(() => {
     try {
       const saved = localStorage.getItem('fleetdiag_signup_requests');
@@ -168,7 +164,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         return showSamples ? parsed : parsed.filter((r) => !INITIAL_REQUESTS.some((sample) => sample.id === r.id));
       }
     } catch {
-      // fallback
     }
     return showSamples ? INITIAL_REQUESTS : [];
   });
@@ -191,7 +186,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     try {
       localStorage.setItem('fleetdiag_signup_requests', JSON.stringify(updated));
     } catch {
-      // ignore
     }
   };
 
@@ -210,7 +204,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   };
 
   const handleQuickSelect = (user: AuthUser) => {
-    // Redirect to login form with the operator email pre-filled, requiring their password
     setActiveTab('signin');
     setSignInMode('custom');
     setSignInEmail(user.email);
@@ -242,7 +235,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       return;
     }
 
-    // Create new pending request for Director approval
     const newRequest: SignupAccessRequest = {
       id: `req-${Date.now()}`,
       fullName: signUpName.trim(),
@@ -260,9 +252,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     setSubmittedRequest(newRequest);
   };
 
-  // Director / Admin approves a candidate: the server creates the account and returns a
-  // one-time temporary password for the approver to hand over. The approver is NOT logged in
-  // as the new user (that used to be a privilege-escalation hole).
   const handleApprove = async (req: SignupAccessRequest) => {
     setApprovalNotice(null);
     const result = await createOperatorAccount({
@@ -331,7 +320,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-700 rounded-3xl max-w-xl w-full max-w-[calc(100vw-20px)] min-w-0 overflow-hidden shadow-2xl text-slate-100 animate-in fade-in zoom-in-95 duration-200 my-auto"
       >
-        {/* Modal Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-800 bg-slate-950 min-w-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Logo size="md" />
@@ -352,7 +340,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </button>
         </div>
 
-        {/* Current Active Session Status if Logged In */}
         {currentUser && (
           <div className="p-3 sm:px-5 sm:py-3.5 bg-slate-950/70 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
@@ -392,7 +379,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
         )}
 
-        {/* Primary Navigation Tabs */}
         <div className="flex border-b border-slate-800 bg-slate-950/40 px-2 sm:px-4 text-xs font-mono overflow-x-auto scrollbar-none min-w-0 gap-1 sm:gap-2">
           <button
             onClick={() => {
@@ -439,10 +425,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </button>
         </div>
 
-        {/* TAB 1: SIGN IN */}
         {activeTab === 'signin' && (
           <div className="p-5 space-y-4">
-            {/* Toggle between Fast Demo Switch & Custom Login */}
             {showSamples && (
             <div className="flex bg-slate-950 p-1 rounded-2xl border border-slate-800 text-xs font-mono">
               <button
@@ -637,7 +621,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
         )}
 
-        {/* TAB 2: SIGN UP WITH FLEET SPECIFIC CODE & DIRECTOR APPROVAL */}
         {activeTab === 'signup' && (
           <div className="p-5">
             {submittedRequest ? (
@@ -752,7 +735,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   </div>
                 </div>
 
-                {/* Fleet Specific Code Input */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-medium text-slate-200 flex items-center gap-1.5">
@@ -771,7 +753,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     className="w-full bg-slate-950 border border-amber-500/40 rounded-2xl px-3 py-2 text-xs font-mono font-bold text-amber-300 tracking-wider focus:outline-none focus:border-amber-400"
                   />
 
-                  {/* Valid preset chips */}
                   {showSamples && (
                   <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                     <span className="text-[10px] text-slate-500 font-mono">Quick Codes:</span>
@@ -882,7 +863,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
         )}
 
-        {/* TAB 3: DIRECTOR & ADMIN APPROVALS QUEUE */}
         {activeTab === 'approvals' && (
           <div className="p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -957,7 +937,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         )}
                       </div>
 
-                      {/* Status & Actions */}
                       <div className="shrink-0 flex flex-col items-end gap-2">
                         {req.status === 'pending' ? (
                           <div className="flex items-center gap-1.5">
@@ -997,7 +976,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
         )}
 
-        {/* Password Recovery Modal */}
         <PasswordResetModal
           isOpen={isResetModalOpen}
           onClose={() => setIsResetModalOpen(false)}

@@ -1,4 +1,4 @@
-import "./server/env"; // must stay first: loads .env before any module reads process.env
+import "./server/env";
 import express, { Request, Response, NextFunction } from "express";
 import path from "path";
 import fs from "fs";
@@ -37,10 +37,6 @@ import {
 } from "./server/fleetAccess";
 import { createRp1210Router } from "./server/rp1210/routes";
 import { kv, type KvStore } from "./server/kvStore";
-
-// ==========================================
-// 1. TAMPER-EVIDENT SECURITY AUDIT LOG & IDS
-// ==========================================
 
 export type SecuritySeverity = "INFO" | "WARNING" | "CRITICAL";
 
@@ -114,7 +110,6 @@ export function logSecurityEvent(
   if (type === "INJECTION_ATTEMPT_BLOCKED") securityStats.injectionsNeutralized++;
   if (type === "AUTH_FAILURE") securityStats.authFailures++;
 
-  // Strip CR/LF so user-controlled text (path, identifiers) can't forge extra log lines.
   const oneLine = (v: unknown) => String(v).replace(/[\r\n]+/g, " ");
   console.warn(
     `[SECURITY SHIELD] [${severity}] ${type} at ${oneLine(event.path)}: ${oneLine(details)} | Action: ${oneLine(actionTaken)}`
@@ -142,11 +137,10 @@ export function getAuditLog(limit: number = 50) {
   return auditLog.slice(0, Math.min(limit, 200));
 }
 
-// 2. HTTP SECURITY HEADERS MIDDLEWARE
 export function securityHeadersMiddleware(_req: Request, res: Response, next: NextFunction) {
   res.removeHeader("X-Powered-By");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-XSS-Protection", "0"); // legacy auditor is itself exploitable; CSP is the real defence
+  res.setHeader("X-XSS-Protection", "0");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Permissions-Policy", "accelerometer=(), camera=(), microphone=(), payment=()");
@@ -164,7 +158,6 @@ export function securityHeadersMiddleware(_req: Request, res: Response, next: Ne
   next();
 }
 
-// 3. SLIDING-WINDOW RATE LIMITER (Anti-DoS)
 interface RateLimitConfig {
   windowMs: number;
   maxRequests: number;
@@ -188,13 +181,11 @@ setInterval(() => {
   }
 }, 60 * 1000);
 
-/** The part of the store a rate limiter needs. */
 type RateLimitStore = Pick<KvStore, "kind" | "increment">;
 
 const STORE_WARNING_INTERVAL_MS = 60 * 1000;
 let lastStoreWarningAt = 0;
 
-/** At most one warning a minute, however many requests hit a store outage. */
 function warnStoreFailure(err: unknown) {
   const now = Date.now();
   if (now - lastStoreWarningAt < STORE_WARNING_INTERVAL_MS) return;
@@ -202,21 +193,12 @@ function warnStoreFailure(err: unknown) {
   console.warn("[rate-limit] Shared store unavailable; counting in this instance's memory for now:", err);
 }
 
-/**
- * With Redis (production on Vercel, several instances at once) the count lives in the store, so every
- * instance sees the same number: one INCR + EXPIRE pipeline per request, in a fixed window keyed by
- * limiter, client IP and window number. If that call fails the request is counted in this instance's
- * memory instead (never refused for the outage alone, never let through unlimited).
- * With the memory or file store (local runs, tests) the in-memory count is used, as it always was.
- */
 export function createRateLimiter(
   config: RateLimitConfig,
   deps: { store?: RateLimitStore; overLimitCacheSize?: number } = {}
 ) {
   const store = deps.store ?? kv;
   const windowSeconds = Math.ceil(config.windowMs / 1000);
-  // Store keys this instance already knows are over the limit, with their window's end. A flood of
-  // refused requests is answered from here without a store call; the next window asks the store again.
   const overLimit = new Map<string, number>();
   const overLimitCacheSize = deps.overLimitCacheSize ?? 10_000;
   const rememberOverLimit = (key: string, windowEnd: number) => {
@@ -225,13 +207,12 @@ export function createRateLimiter(
       for (const [k, end] of overLimit) if (end <= now) overLimit.delete(k);
       for (const k of overLimit.keys()) {
         if (overLimit.size < overLimitCacheSize) break;
-        overLimit.delete(k); // oldest first
+        overLimit.delete(k);
       }
     }
     overLimit.set(key, windowEnd);
   };
   return (req: Request, res: Response, next: NextFunction) => {
-    // req.ip honours the "trust proxy" setting, so clients cannot spoof their IP via X-Forwarded-For.
     const ip = req.ip || req.socket?.remoteAddress || "unknown";
     if (store.kind !== "redis") return countInMemory(config, req, res, next, ip);
 
@@ -289,7 +270,6 @@ function refuseExceeded(config: RateLimitConfig, req: Request, res: Response, co
   });
 }
 
-/** The per-instance count, unchanged: a window from the client's first request, and a 30 s lock once exceeded. */
 function countInMemory(config: RateLimitConfig, req: Request, res: Response, next: NextFunction, ip: string) {
   const key = `${config.bucketName}:${ip}`;
   const now = Date.now();
@@ -340,7 +320,6 @@ export const pythonEngineRateLimiter = createRateLimiter({
   bucketName: "python_engine",
 });
 
-// 4. DEEP SANITIZER & ANTI-INJECTION SHIELD
 const DANGEROUS_PROTO_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 function sanitizeObjectRecursively(obj: any, req: Request, depth = 0): { clean: any; violation?: string } {
@@ -351,10 +330,6 @@ function sanitizeObjectRecursively(obj: any, req: Request, depth = 0): { clean: 
     if (obj.includes("\0")) {
       return { clean: obj.replace(/\0/g, ""), violation: "Null byte injection attempt detected" };
     }
-    // Any opening or closing script tag, however it is spelled ("<script/x>", "</script >", ...),
-    // makes the whole string untrusted: every "<" and ">" is escaped instead of trying to cut the
-    // tag out with a regex (tag-stripping regexes can always be bypassed). React escapes output and
-    // the CSP blocks inline scripts as well; this is defence in depth.
     if (/<[\s/]*script/i.test(obj)) {
       const sanitized = obj.replace(/</g, "&lt;").replace(/>/g, "&gt;");
       return { clean: sanitized, violation: "Cross-site script (<script>) tag detected and neutralised" };
@@ -429,9 +404,6 @@ export function payloadSanitizationMiddleware(req: Request, res: Response, next:
   next();
 }
 
-// 5. SESSION AUTHENTICATION lives in server/auth.ts (scrypt password hashes + HttpOnly session cookie)
-
-// 6. PYTHON PROCESS SANDBOX & IPC VALIDATOR
 const ALLOWED_PYTHON_MODES = new Set(["diagnose", "fuel", "predictive", "query", "info"]);
 
 export function validatePythonIpcMode(mode: string): boolean {
@@ -440,7 +412,6 @@ export function validatePythonIpcMode(mode: string): boolean {
   return ALLOWED_PYTHON_MODES.has(mode);
 }
 
-// 7. PENETRATION TEST SUITE RUNNER
 export interface PenTestResult {
   testId: string;
   name: string;
@@ -550,10 +521,6 @@ export async function runSecurityPenetrationTests(): Promise<PenTestResult[]> {
   return results;
 }
 
-// ==========================================
-// 8. SECONDARY BACKUP DATABASE & DISASTER RECOVERY
-// ==========================================
-
 export interface BackupMetadata {
   initializedAt: string;
   lastMirroredAt: string;
@@ -592,11 +559,7 @@ export interface BackupDatabaseState {
   }>;
 }
 
-// On Vercel the project directory is read-only, so the demo backup replica lives in /tmp
-// (ephemeral per instance). On a normal server it lives in ./data/backups.
 const IS_VERCEL = Boolean(process.env.VERCEL);
-// On Vercel /tmp is the only writable place: use a fresh private folder with an unpredictable name
-// (mkdtemp, mode 0700) so nothing else on the machine can pre-create or read it.
 const BACKUP_DIR = IS_VERCEL ? fs.mkdtempSync(path.join(os.tmpdir(), "fleetdiag-backups-")) : path.join(process.env.FLEETDIAG_DATA_DIR || path.join(process.cwd(), "data"), "backups");
 const SNAPSHOTS_DIR = path.join(BACKUP_DIR, "snapshots");
 const REPLICA_FILE = path.join(BACKUP_DIR, "current_replica.json");
@@ -686,7 +649,6 @@ export function backupRecordVehicle(vehicle: any) {
 
   if (idx >= 0) {
     const existing = dbState.vehicles[idx];
-    // Check if telemetry or critical fields actually changed to avoid duplicate writes
     const isUnchanged =
       existing.status === vehicle.status &&
       existing.telemetry?.speed_kmh === vehicle.telemetry?.speed_kmh &&
@@ -696,7 +658,7 @@ export function backupRecordVehicle(vehicle: any) {
       existing.coordinates?.lng === vehicle.coordinates?.lng;
 
     if (isUnchanged) {
-      return; // Deduplicated, skip write
+      return;
     }
 
     dbState.vehicles[idx] = {
@@ -722,7 +684,6 @@ export function backupRecordVehicle(vehicle: any) {
 
 export function backupRecordDiagnostic(vehicleId: string, result: any) {
   const recordId = result.id || `diag-${vehicleId}-${result.timestamp || Date.now()}`;
-  // Deduplicate: avoid recording duplicate diagnostic records
   const existingIdx = dbState.diagnostics.findIndex((d) => d.id === recordId);
   if (existingIdx >= 0) return;
 
@@ -751,7 +712,6 @@ export function backupRecordDiagnostic(vehicleId: string, result: any) {
 
 export function backupRecordWorkOrder(workOrder: any) {
   const id = workOrder.id || workOrder.workOrderNumber || `WO-${Date.now()}`;
-  // Deduplicate work orders by ID
   const existingIdx = dbState.work_orders.findIndex((w) => w.id === id || w.workOrderNumber === id);
   if (existingIdx >= 0) {
     dbState.work_orders[existingIdx] = {
@@ -859,7 +819,6 @@ export function getSnapshotList(): BackupSnapshot[] {
         const fullPath = path.join(SNAPSHOTS_DIR, file);
         let fd: number | undefined;
         try {
-          // Stat and read the same open file, so it can't be swapped between the two calls.
           fd = fs.openSync(fullPath, "r");
           const stat = fs.fstatSync(fd);
           const content = fs.readFileSync(fd, "utf-8");
@@ -895,7 +854,6 @@ const MAX_SNAPSHOTS = 48;
 
 export function restoreFromSnapshot(filename: string): { success: boolean; message: string } {
   ensureBackupDirectories();
-  // Path traversal guard: only plain snapshot file names inside SNAPSHOTS_DIR are accepted.
   if (typeof filename !== "string" || !SNAPSHOT_FILENAME_RE.test(filename) || path.basename(filename) !== filename) {
     return { success: false, message: "Invalid snapshot file name." };
   }
@@ -964,31 +922,22 @@ export function getFullBackupState() {
   return dbState;
 }
 
-
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-// Mount Essential Security Layers
-// Only trust X-Forwarded-For when explicitly told we're behind a proxy (e.g. TRUST_PROXY=1 on Cloud Run).
-// Otherwise any client could spoof its IP and dodge the rate limiters.
-// Vercel's edge always overwrites X-Forwarded-For with the real client IP, so it is safe to trust there.
 app.set(
   "trust proxy",
   process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY : IS_VERCEL ? true : false
 );
 app.disable("x-powered-by");
 app.use(securityHeadersMiddleware);
-app.use(sameOriginGuard); // Block cross-site state-changing requests (CSRF defence in depth)
-app.use(express.json({ limit: "100kb" })); // Defend against Denial-of-Wallet / Huge String Attacks
-app.use(payloadSanitizationMiddleware); // Defend against Prototype Pollution, XSS, and Null-Byte Injection
-app.use(apiAuthGate); // Every /api route except sign-in / password-reset requires a valid session
+app.use(sameOriginGuard);
+app.use(express.json({ limit: "100kb" }));
+app.use(payloadSanitizationMiddleware);
+app.use(apiAuthGate);
 const requireDeveloper = requirePermission("developer_console", logSecurityEvent);
-// RP1210/J1939 talks to a Windows RP1210 vendor DLL and a physical adapter plugged into the host.
-// Those only exist when the app runs on a local Windows machine, never on Vercel's Linux serverless
-// runtime (which also has no truck attached). So mount the real hardware routes only off-Vercel, and
-// on the cloud return a clear 503 instead — the native driver code is never loaded there.
 if (!IS_VERCEL) {
-  app.use("/api/rp1210", createRp1210Router([requireDeveloper, pythonEngineRateLimiter])); // read-only diagnostics (session + developer_console)
+  app.use("/api/rp1210", createRp1210Router([requireDeveloper, pythonEngineRateLimiter]));
 } else {
   app.use("/api/rp1210", requireDeveloper, (_req, res) =>
     res.status(503).json({
@@ -998,15 +947,12 @@ if (!IS_VERCEL) {
   );
 }
 
-// Execute Python Diagnostic Core Engine with fast IPC and Process Sandboxing
 function executePythonEngine(mode: string, payload: any): Promise<any> {
   return new Promise((resolve, reject) => {
-    // SECURITY LAYER: Strict Mode Whitelist Validation
     if (!validatePythonIpcMode(mode)) {
       return reject(new Error(`Security Sandbox Violation: Disallowed or unsafe Python execution mode '${mode}'.`));
     }
 
-    // Vercel's Node runtime has no Python; callers fall back to the built-in TypeScript engine.
     if (IS_VERCEL && process.env.ENABLE_PYTHON_ENGINE !== "true") {
       return reject(new Error("Python engine is not available in this deployment."));
     }
@@ -1014,7 +960,6 @@ function executePythonEngine(mode: string, payload: any): Promise<any> {
     const pythonScript = path.join(process.cwd(), "python", "engine.py");
     const child = spawn("python3", [pythonScript, mode], {
       env: {
-        // Only pass what the engine needs instead of the whole server environment (session secrets etc.).
         PATH: process.env.PATH ?? "",
         PYTHONPATH: path.join(process.cwd(), "python"),
         ...(process.env.GEMINI_API_KEY ? { GEMINI_API_KEY: process.env.GEMINI_API_KEY } : {}),
@@ -1025,7 +970,6 @@ function executePythonEngine(mode: string, payload: any): Promise<any> {
     let stderr = "";
     let isSettled = false;
 
-    // Execution timeout guard (10 seconds max)
     const timer = setTimeout(() => {
       if (!isSettled) {
         isSettled = true;
@@ -1035,7 +979,6 @@ function executePythonEngine(mode: string, payload: any): Promise<any> {
     }, 10000);
 
     child.on("error", (err) => {
-      // e.g. python3 not installed — without this listener the whole server would crash
       if (isSettled) return;
       isSettled = true;
       clearTimeout(timer);
@@ -1080,14 +1023,11 @@ function executePythonEngine(mode: string, payload: any): Promise<any> {
   });
 }
 
-// Dynamic in-memory fleet repository supporting new vehicle additions
 let dynamicFleet = [...FLEET_PRESETS];
-registerDemoVehicles(() => dynamicFleet); // read on every call: backup restore reassigns dynamicFleet
+registerDemoVehicles(() => dynamicFleet);
 
-// Initialize Persistent Secondary Backup Database with initial fleet roster
 initializeBackupDatabase(dynamicFleet);
 
-// Initialize Gemini SDK with User-Agent header as required
 const getGeminiClient = () => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
@@ -1279,7 +1219,6 @@ const PREDICTIVE_MAINTENANCE_SCHEMA = {
   ],
 };
 
-// Heuristic fallback for Fuel Efficiency
 function fallbackFuelEfficiency(snapshot: any) {
   const telemetry = snapshot?.telemetry || {};
   const load = telemetry.engine_load_pct ?? 50;
@@ -1357,7 +1296,6 @@ function fallbackFuelEfficiency(snapshot: any) {
   else if (currentKml >= 3.6) rating = 'POOR';
   else rating = 'CRITICAL_WASTE';
 
-  // Indian Commercial Logistics calculation: 12,000 km/month at ₹94.50 / Litre diesel
   const monthlyKm = 12000;
   const dieselRateInr = 94.50;
   const currentMonthlyLiters = monthlyKm / Math.max(2.0, currentKml);
@@ -1382,14 +1320,12 @@ function fallbackFuelEfficiency(snapshot: any) {
   };
 }
 
-// Heuristic fallback for Predictive Maintenance
 function fallbackPredictiveMaintenance(vehicleId: string, history: any[], snapshot: any) {
   const recurring: any[] = [];
   const patterns: string[] = [];
   const needs: any[] = [];
   const adjustments: any[] = [];
 
-  // Keys are user-supplied fault codes, so use an object with no prototype ("__proto__" etc. are plain keys).
   const dtcCounts: Record<string, number> = Object.create(null);
   if (history && history.length > 0) {
     history.forEach((h) => {
@@ -1399,7 +1335,6 @@ function fallbackPredictiveMaintenance(vehicleId: string, history: any[], snapsh
     });
   }
 
-  // Include current active DTCs
   const currentDtcs = snapshot?.telemetry?.active_dtc_codes || [];
   currentDtcs.forEach((c: string) => {
     dtcCounts[c] = (dtcCounts[c] || 0) + 1;
@@ -1534,7 +1469,6 @@ function fallbackPredictiveMaintenance(vehicleId: string, history: any[], snapsh
   };
 }
 
-// Heuristic fallback for general diagnostics
 function fallbackDiagnostics(snapshot: any) {
   const telemetry = snapshot?.telemetry || {};
   const dtc = telemetry.active_dtc_codes || [];
@@ -1606,7 +1540,6 @@ function fallbackDiagnostics(snapshot: any) {
     estimatedCostInr += 34500;
   }
 
-  // Tata Motors Common Rail Fault (P0192-00)
   if (dtc.includes("P0192-00") || dtc.includes("P0192")) {
     score -= 35;
     issues.push("Tata BSVI Common Rail Pressure Sensor short to ground (25% torque derate active)");
@@ -1617,7 +1550,6 @@ function fallbackDiagnostics(snapshot: any) {
     estimatedCostInr += 16500;
   }
 
-  // Tata Motors DEF Dosing Valve (P2047-00)
   if (dtc.includes("P2047-00") || dtc.includes("P2047")) {
     score -= 25;
     issues.push("Tata BSVI DEF Dosing Valve open circuit / SCR efficiency derate");
@@ -1627,7 +1559,6 @@ function fallbackDiagnostics(snapshot: any) {
     estimatedCostInr += 19800;
   }
 
-  // Tata Motors EGR Throttle (P0489-00 / P0405-00)
   if (dtc.includes("P0489-00") || dtc.includes("P0489") || dtc.includes("P0405-00") || dtc.includes("P0405")) {
     score -= 25;
     issues.push("Tata BSVI EGR Actuator / Position Sensor circuit low");
@@ -1637,7 +1568,6 @@ function fallbackDiagnostics(snapshot: any) {
     estimatedCostInr += 24000;
   }
 
-  // Tata Motors Upstream NOx Sensor Internal / CAN (P2200-86)
   if (dtc.includes("P2200-86") || dtc.includes("P2200")) {
     score -= 30;
     issues.push("Tata BSVI Upstream NOx Sensor internal component failure (Inducement active)");
@@ -1671,7 +1601,6 @@ function fallbackDiagnostics(snapshot: any) {
   if (parts.length === 0) {
     parts.push("None required - system within manufacturer tolerances.");
   } else {
-    // Add workshop labor allowance
     estimatedCostInr += 4500;
   }
 
@@ -1686,7 +1615,6 @@ function fallbackDiagnostics(snapshot: any) {
   };
 }
 
-// Technical Workshop Q&A Domain Engine
 function fallbackTechnicalQuery(question: string, snapshot: any, _diagnosticResult: any): string {
   const q = question.toLowerCase();
   const vehicleId = snapshot?.vehicle_id || 'Vehicle';
@@ -1729,7 +1657,6 @@ function fallbackTechnicalQuery(question: string, snapshot: any, _diagnosticResu
   return `[Master Technician Guidance — Unit ${vehicleId}]\n• Active DTCs: ${dtcs.length > 0 ? dtcs.join(', ') : 'None'}\n• Telemetry: Coolant ${coolant}°C, Voltage ${voltage}V, DPF Soot ${soot}g, Engine Load ${load}%.\n• Protocol: Check sensor harness pin tension, inspect 24V ground bonding, verify coolant flow, and measure CAN termination resistance (60Ω across CAN-H and CAN-L) before clearing fault codes.`;
 }
 
-// Resilient Gemini Invocation with automatic retry, per-model quota tracking, and clean failover
 interface GeminiCallParams {
   contents: any;
   systemInstruction?: string;
@@ -1738,18 +1665,10 @@ interface GeminiCallParams {
   temperature?: number;
 }
 
-// In-memory per-model cooldown timestamps (ms)
 const modelCooldowns: Record<string, number> = {};
 
-// Most results each analysis cache keeps; past this the oldest are evicted first.
 const AI_CACHE_MAX_ENTRIES = 500;
 
-/**
- * In-memory TTL cache whose size the request cannot grow: keys are kept as SHA-256 digests (fixed size,
- * however long the snapshot behind them), expired entries are deleted rather than left in place, and at
- * most `maxEntries` entries are held. Every entry here is given the same TTL, so insertion order is
- * expiry order and the front of the map is always the oldest.
- */
 export class BoundedTtlCache<T> {
   private readonly entries = new Map<string, { data: T; exp: number }>();
   private readonly maxEntries: number;
@@ -1778,10 +1697,9 @@ export class BoundedTtlCache<T> {
 
   set(key: string, entry: { data: T; exp: number }): void {
     const id = BoundedTtlCache.digest(key);
-    this.entries.delete(id); // a refreshed key moves to the newest position
+    this.entries.delete(id);
     const now = Date.now();
     for (const [k, e] of this.entries) {
-      // Oldest first: drop what has expired, then enough of the rest to make room for this entry.
       if (e.exp > now && this.entries.size < this.maxEntries) break;
       this.entries.delete(k);
     }
@@ -1789,12 +1707,11 @@ export class BoundedTtlCache<T> {
   }
 }
 
-// In-memory analysis caches to prevent redundant upstream calls
 const diagnosticCache = new BoundedTtlCache<any>(AI_CACHE_MAX_ENTRIES);
 const fuelCache = new BoundedTtlCache<any>(AI_CACHE_MAX_ENTRIES);
 const predictiveCache = new BoundedTtlCache<any>(AI_CACHE_MAX_ENTRIES);
 
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 function getSnapshotCacheKey(snapshot: any, fleetId: string): string {
   const vid = snapshot?.vehicle_id || "FLEET-ACTIVE";
@@ -1810,13 +1727,12 @@ async function callGeminiWithFailover(
   ai: GoogleGenAI,
   params: GeminiCallParams
 ): Promise<{ text: string; model: string }> {
-  // Use modern lightweight models with separate quotas; prefer gemini-3.1-flash-lite
   const candidateModels = ["gemini-3.1-flash-lite", "gemini-3.8-flash"];
   const now = Date.now();
 
   for (const model of candidateModels) {
     if (modelCooldowns[model] && now < modelCooldowns[model]) {
-      continue; // Skip models currently in cooldown
+      continue;
     }
 
     try {
@@ -1847,7 +1763,6 @@ async function callGeminiWithFailover(
         errMsg.includes("billing");
 
       if (isQuotaExceeded) {
-        // Cooldown this specific model for 2 minutes
         modelCooldowns[model] = Date.now() + 120 * 1000;
         console.log(`[Gemini Engine] Model ${model} quota reached. Trying alternative model...`);
         continue;
@@ -1863,7 +1778,6 @@ async function callGeminiWithFailover(
         continue;
       }
 
-      // Non-transient error for this model, continue to try failover
       continue;
     }
   }
@@ -1871,16 +1785,12 @@ async function callGeminiWithFailover(
   throw new Error("AI_ENGINE_OFFLINE");
 }
 
-// Express 4 ignores the promise an async handler returns, so anything thrown from inside one (e.g. a
-// heuristic fallback choking on a malformed telemetry field) would become an unhandled rejection and
-// exit the process. Forward it to the central error handler, which answers 500 JSON, instead.
 function forwardAsyncErrors(handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>) {
   return (req: Request, res: Response, next: NextFunction) => {
     handler(req, res, next).catch(next);
   };
 }
 
-// Diagnostic API Endpoint (Protected by Sliding-Window Rate Limiter & Anti-DoS)
 app.post("/api/diagnose", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id), forwardAsyncErrors(async (req, res) => {
   try {
     const snapshot = req.body;
@@ -1888,7 +1798,6 @@ app.post("/api/diagnose", aiEndpointsRateLimiter, requireFleet, requireFleetVehi
       return res.status(400).json({ error: "Invalid snapshot payload: vehicle_id is required." });
     }
 
-    // Check memory cache first
     const cacheKey = getSnapshotCacheKey(snapshot, (req as AuthedRequest).fleet!.id);
     const cached = diagnosticCache.get(cacheKey);
     if (cached && Date.now() < cached.exp) {
@@ -1976,7 +1885,6 @@ app.post("/api/diagnose", aiEndpointsRateLimiter, requireFleet, requireFleetVehi
   }
 }));
 
-// Fuel Efficiency Monitoring Endpoint (Rate Limited)
 app.post("/api/fuel-efficiency", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id), forwardAsyncErrors(async (req, res) => {
   try {
     const snapshot = req.body;
@@ -1984,7 +1892,6 @@ app.post("/api/fuel-efficiency", aiEndpointsRateLimiter, requireFleet, requireFl
       return res.status(400).json({ error: "vehicle_id is required in snapshot payload." });
     }
 
-    // Check memory cache
     const cacheKey = getSnapshotCacheKey(snapshot, (req as AuthedRequest).fleet!.id);
     const cached = fuelCache.get(cacheKey);
     if (cached && Date.now() < cached.exp) {
@@ -2084,7 +1991,6 @@ ${JSON.stringify(snapshot, null, 2)}`;
   }
 }));
 
-// Predictive Maintenance & Historical Trend Analysis Endpoint (Rate Limited)
 app.post(
   ["/api/predictive", "/api/predictive-maintenance"],
   aiEndpointsRateLimiter,
@@ -2102,7 +2008,6 @@ app.post(
       telemetry: foundVehicle?.telemetry || {},
     };
 
-    // Check memory cache
     const cacheKey = `${(req as AuthedRequest).fleet!.id}_${targetVehicleId}_pm_${(historicalLogs || []).length}`;
     const cached = predictiveCache.get(cacheKey);
     if (cached && Date.now() < cached.exp) {
@@ -2214,7 +2119,6 @@ ${JSON.stringify(activeSnapshot, null, 2)}`;
   })
 );
 
-// Technical Workshop Assistant Endpoint (Rate Limited)
 app.post("/api/technical-query", aiEndpointsRateLimiter, requireFleet, requireFleetVehicle((r) => r.body?.vehicle_id || r.body?.snapshot?.vehicle_id), forwardAsyncErrors(async (req, res) => {
   try {
     const { question, message, prompt, snapshot, diagnosticResult } = req.body;
@@ -2286,7 +2190,6 @@ Provide a concise, practical, technical answer with torque specs, wiring pinout 
   }
 }));
 
-// Python Engine Info Endpoint (spawns python3: same throttle and developer_console check as /api/python-run)
 app.get("/api/python-info", pythonEngineRateLimiter, requireDeveloper, async (_req, res) => {
   try {
     const info = await executePythonEngine("info", {});
@@ -2296,28 +2199,11 @@ app.get("/api/python-info", pythonEngineRateLimiter, requireDeveloper, async (_r
   }
 });
 
-// Explicit PDF download endpoint ensuring correct headers and clean binary streaming
-app.get(["/FleetDiag_AI_Enterprise_Project_Synopsis.pdf", "/FleetDiag_AI_Project_Synopsis.pdf"], (_req, res) => {
-  const pdfPath = path.resolve("./public/FleetDiag_AI_Enterprise_Project_Synopsis.pdf");
-  if (fs.existsSync(pdfPath)) {
-    const fileStat = fs.statSync(pdfPath);
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", 'inline; filename="FleetDiag_AI_Enterprise_Project_Synopsis.pdf"');
-    res.setHeader("Content-Length", fileStat.size);
-    const fileStream = fs.createReadStream(pdfPath);
-    fileStream.pipe(res);
-  } else {
-    res.status(404).send("PDF not found");
-  }
-});
-
-// Interactive Python Engine Run Endpoint for Developer Console (Rate Limited & Sandboxed)
 app.post("/api/python-run", pythonEngineRateLimiter, requireDeveloper, async (req, res) => {
   try {
     const { mode, payload } = req.body;
     const targetMode = mode || "diagnose";
 
-    // Strict Mode Whitelist Validation
     if (!validatePythonIpcMode(targetMode)) {
       logSecurityEvent(
         "PYTHON_SANDBOX_VIOLATION",
@@ -2339,7 +2225,6 @@ app.post("/api/python-run", pythonEngineRateLimiter, requireDeveloper, async (re
   }
 });
 
-// Fleet presets endpoint
 app.get("/api/fleet", requireFleet, async (req, res) => {
   const fleet = (req as AuthedRequest).fleet!;
   try {
@@ -2353,20 +2238,17 @@ app.get("/api/fleet", requireFleet, async (req, res) => {
   }
 });
 
-// Add or update vehicle endpoint (Enforces Schema Invariants & Ghost Field Protection)
 const ALLOWED_VEHICLE_STATUSES = ["NORMAL", "WARNING", "CRITICAL", "CRITICAL_STOP", "HEALTHY"];
 
 export type VehicleValidation =
   | { ok: true }
   | { ok: false; error: string; message: string; event: SecurityEvent["type"]; severity: SecuritySeverity; detail: string };
 
-/** Server-side schema invariants for a vehicle payload (see security_spec.md). */
 export function validateVehiclePayload(v: any): VehicleValidation {
   if (!v || typeof v !== "object" || !v.vehicle_id) {
     return { ok: false, error: "vehicle_id is required.", message: "vehicle_id is required.", event: "SCHEMA_INVARIANT_VIOLATION", severity: "INFO", detail: "Missing vehicle_id" };
   }
   const vid = String(v.vehicle_id);
-  // Invariant 1: valid alphanumeric sanitized ID
   if (!/^[a-zA-Z0-9_\-]+$/.test(vid) || vid.length > 64) {
     return {
       ok: false,
@@ -2377,7 +2259,6 @@ export function validateVehiclePayload(v: any): VehicleValidation {
       detail: `Invalid vehicle_id pattern or length violation: '${vid.slice(0, 64)}'`,
     };
   }
-  // Invariant 2: ghost field poisoning defence (Dirty Dozen #1)
   if ("adminOverride" in v || "bypassSecurity" in v) {
     return {
       ok: false,
@@ -2388,7 +2269,6 @@ export function validateVehiclePayload(v: any): VehicleValidation {
       detail: "Ghost field poisoning detected: adminOverride/bypassSecurity in payload.",
     };
   }
-  // Invariant 3: bounded health score 0-100 (Dirty Dozen #5 & #6)
   if (v.health_score !== undefined && v.health_score !== null) {
     const score = Number(v.health_score);
     if (isNaN(score) || score < 0 || score > 100) {
@@ -2402,7 +2282,6 @@ export function validateVehiclePayload(v: any): VehicleValidation {
       };
     }
   }
-  // Invariant 4: status enum (Dirty Dozen #4)
   if (v.status && !ALLOWED_VEHICLE_STATUSES.includes(String(v.status).toUpperCase())) {
     return {
       ok: false,
@@ -2419,7 +2298,6 @@ export function validateVehiclePayload(v: any): VehicleValidation {
 app.post("/api/vehicles", requireFleet, async (req, res, next) => {
   try {
   const fleet = (req as AuthedRequest).fleet!;
-  // The fleet always comes from the session; anything the browser sends is dropped before validation.
   const newVehicle = req.body && typeof req.body === "object" ? { ...req.body } : req.body;
   if (newVehicle && typeof newVehicle === "object") delete newVehicle.fleet_id;
   const check = validateVehiclePayload(newVehicle);
@@ -2458,7 +2336,6 @@ app.post("/api/vehicles", requireFleet, async (req, res, next) => {
     if (idx >= 0) dynamicFleet[idx] = merged;
     else dynamicFleet.unshift(merged);
   }
-  // The backup replica is keyed by vehicle_id alone, so it holds Demo data only; customer fleets live in the store.
   if (fleet.id === DEMO_FLEET_ID) backupRecordVehicle(merged);
   return existing ? res.json({ status: "updated", vehicle: merged }) : res.status(201).json({ status: "created", vehicle: merged });
   } catch (err) {
@@ -2469,11 +2346,6 @@ app.post("/api/vehicles", requireFleet, async (req, res, next) => {
 registerAuthRoutes(app, { rateLimiter: authRateLimiter, log: logSecurityEvent });
 registerFleetRoutes(app, { guards: [requireDeveloper], rateLimiter: authRateLimiter, log: logSecurityEvent });
 
-// ==========================================
-// SECURITY MONITORING & PENETRATION TESTING APIS
-// ==========================================
-
-// Security Shield Health & Active Defense Telemetry
 app.get("/api/security/status", requireDeveloper, (_req, res) => {
   res.json({
     status: "ARMED",
@@ -2482,7 +2354,6 @@ app.get("/api/security/status", requireDeveloper, (_req, res) => {
   });
 });
 
-// Tamper-Evident Security Audit Log Feed
 app.get("/api/security/audit-log", requireDeveloper, (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 50, 200);
   res.json({
@@ -2492,7 +2363,6 @@ app.get("/api/security/audit-log", requireDeveloper, (req, res) => {
   });
 });
 
-// Run Live Penetration & Attack Simulation Suite
 app.post("/api/security/pen-test", requireDeveloper, async (req, res) => {
   const results = await runSecurityPenetrationTests();
   const allDefended = results.every((t) => t.result === "DEFENDED");
@@ -2511,11 +2381,6 @@ app.post("/api/security/pen-test", requireDeveloper, async (req, res) => {
   });
 });
 
-// ==========================================
-// BACKUP DATABASE & DISASTER RECOVERY APIS
-// ==========================================
-
-// Get secondary backup database status and sync telemetry
 app.get("/api/backup/status", requireDeveloper, (_req, res) => {
   res.json({
     ok: true,
@@ -2524,7 +2389,6 @@ app.get("/api/backup/status", requireDeveloper, (_req, res) => {
   });
 });
 
-// List all archived point-in-time cryptographic snapshots
 app.get("/api/backup/snapshots", requireDeveloper, (_req, res) => {
   res.json({
     ok: true,
@@ -2532,7 +2396,6 @@ app.get("/api/backup/snapshots", requireDeveloper, (_req, res) => {
   });
 });
 
-// Trigger an instant cryptographic backup snapshot
 app.post("/api/backup/create", requireDeveloper, (req, res) => {
   const reason = typeof req.body?.reason === "string" ? req.body.reason.slice(0, 200) : "Manual user backup trigger";
   const snapshot = createBackupSnapshot(reason);
@@ -2543,7 +2406,6 @@ app.post("/api/backup/create", requireDeveloper, (req, res) => {
   });
 });
 
-// Restore database state from a specified snapshot archive
 app.post("/api/backup/restore", requireDeveloper, (req, res) => {
   const { filename } = req.body;
   if (!filename || typeof filename !== "string") {
@@ -2554,7 +2416,6 @@ app.post("/api/backup/restore", requireDeveloper, (req, res) => {
   if (result.success) {
     const backupState = getFullBackupState();
     if (backupState.vehicles && backupState.vehicles.length > 0) {
-      // Backups also hold customer fleets' vehicles; only Demo records belong in the in-memory Demo roster.
       const demoVehicles = backupState.vehicles.filter((v: any) => !v.fleet_id || v.fleet_id === DEMO_FLEET_ID);
       if (demoVehicles.length > 0) dynamicFleet = demoVehicles;
     }
@@ -2562,7 +2423,6 @@ app.post("/api/backup/restore", requireDeveloper, (req, res) => {
   return res.json(result);
 });
 
-// Toggle simulated primary database failure / failover disaster recovery
 app.post("/api/backup/toggle-failover", requireDeveloper, (req, res) => {
   const { active, reason } = req.body;
   const isFailover = Boolean(active);
@@ -2582,7 +2442,6 @@ app.post("/api/backup/toggle-failover", requireDeveloper, (req, res) => {
   });
 });
 
-// Client dual-write / fallback record endpoint
 app.post("/api/backup/record", requireFleet, async (req, res, next) => {
   const fleetId = (req as AuthedRequest).fleet!.id;
   const { type, data: sent } = req.body;
@@ -2590,13 +2449,12 @@ app.post("/api/backup/record", requireFleet, async (req, res, next) => {
   if (!["vehicle", "diagnostic", "work_order"].includes(type)) return res.status(400).json({ error: "Invalid record type." });
 
   if (isRecordTooLarge(sent)) return res.status(413).json({ error: "Record is too large." });
-  const data = { ...sent, fleet_id: fleetId }; // the fleet comes from the session, never the browser
+  const data = { ...sent, fleet_id: fleetId };
 
   try {
     if (data.vehicle_id !== undefined && data.vehicle_id !== null && data.vehicle_id !== "") {
       if (typeof data.vehicle_id !== "string" || !(await findFleetVehicle(fleetId, data.vehicle_id))) return sendVehicleNotFound(res);
     }
-    // Only the Demo fleet is mirrored to the replica (see /api/vehicles); customer records go to the store alone.
     const mirror = fleetId === DEMO_FLEET_ID;
     if (type === "vehicle") {
       if (mirror) backupRecordVehicle(data);
@@ -2613,19 +2471,16 @@ app.post("/api/backup/record", requireFleet, async (req, res, next) => {
   res.json({ status: "recorded", timestamp: new Date().toISOString() });
 });
 
-// Export full backup replica as downloadable JSON archive
 app.get("/api/backup/export", requireDeveloper, (_req, res) => {
   res.setHeader("Content-Disposition", 'attachment; filename="fleetdiag-backup-database.json"');
   res.setHeader("Content-Type", "application/json");
   res.json(getFullBackupState());
 });
 
-// DTC reference database
 app.get("/api/dtc-database", (_req, res) => {
   res.json(DTC_DATABASE);
 });
 
-// Tata Motors BSVI dedicated catalog endpoint
 app.get("/api/tata-dtc-catalog", (_req, res) => {
   res.json({
     standard: "Tata Motors BSVI (3.3L NGE & Bosch MD1CS018)",
@@ -2634,25 +2489,18 @@ app.get("/api/tata-dtc-catalog", (_req, res) => {
   });
 });
 
-// Health check
-// Public, so it says nothing about the deployment: platform and storage details help an attacker
-// (a "memory" store means lockouts and rate limits are per instance).
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// Signed-in only (behind apiAuthGate): lets the app warn that data resets on a cold start.
 app.get("/api/storage-status", (_req, res) => {
   res.json({ persistent: authStoreKind !== "memory" });
 });
 
-// Unknown API routes -> JSON 404 (instead of falling through to the SPA HTML)
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Not found." });
 });
 
-// Central error handler: malformed JSON, oversized bodies and unexpected exceptions return
-// clean JSON instead of Express's HTML page (which includes stack traces in development).
 app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
   if (res.headersSent) return;
   if (err?.type === "entity.parse.failed") {
@@ -2666,18 +2514,11 @@ app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
   return res.status(500).json({ error: "Internal server error." });
 });
 
-// Vite Middleware for development vs Static for production
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
-    // Imported lazily so the production / Vercel bundle doesn't pull in Vite.
     const { createServer: createViteServer, normalizePath } = await import("vite");
-    // Vite serves any file under the project root without a session, and the file store keeps
-    // every account and fleet record in <data dir>/auth and the backups in <data dir>/backups
-    // (./data by default), so both are denied. fs.deny entries are picomatch globs matched against
-    // absolute paths: glob characters in the folder path are escaped so they match literally.
-    // Setting fs.deny replaces Vite's defaults, so those are listed first.
     const denyDir = (dir: string) => `${normalizePath(path.resolve(dir)).replace(/[\\*?[\]{}()!+@|^$"]/g, "\\$&")}/**`;
-    const authDir = path.join(process.env.FLEETDIAG_DATA_DIR || path.join(process.cwd(), "data"), "auth"); // as in server/kvStore.ts
+    const authDir = path.join(process.env.FLEETDIAG_DATA_DIR || path.join(process.cwd(), "data"), "auth");
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -2694,15 +2535,12 @@ async function startServer() {
     });
   }
 
-  // FLEETDIAG_HOST lets the smoke test listen on loopback only; the default is unchanged.
-  // Demo password reset reads it too (otpEnabled in server/auth.ts): keep the two in step.
   const HOST = process.env.FLEETDIAG_HOST || "0.0.0.0";
   app.listen(PORT, HOST, () => {
     console.log(`FleetDiag AI Server running on http://${HOST}:${PORT}`);
   });
 }
 
-// On Vercel the app is imported by api/index.ts and invoked per request — no listen().
 if (!IS_VERCEL) {
   startServer();
 }

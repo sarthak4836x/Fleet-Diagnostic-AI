@@ -46,7 +46,6 @@ import { TelemetryAlert } from '../hooks/useTelemetryAlerts';
 import { MiniMap } from './MiniMap';
 import { useTheme } from '../context/ThemeContext';
 import { LiveTrackingModal } from './LiveTrackingModal';
-import { downloadSynopsisPDF } from '../utils/generateSynopsisPDF';
 import { Logo } from './Logo';
 import { SecurityQuestionsSetupModal } from './SecurityQuestionsSetupModal';
 import { PasswordResetModal } from './PasswordResetModal';
@@ -80,10 +79,8 @@ interface HeaderProps {
   onOpenObdReader?: () => void;
   isDbConnected?: boolean;
   onOpenDeveloperConsole?: (tab?: any) => void;
-  /** Opens the developer-only Fleets screen. */
   onOpenFleets?: () => void;
   onOpenAddStaff?: () => void;
-  /** Only a developer inside a demo fleet may run the simulated telemetry stream. */
   canSimulate?: boolean;
   vehicleLoadKg?: number;
   onOpenLoadEmulator?: () => void;
@@ -137,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [clearedAlerts, setClearedAlerts] = useState<Record<string, number>>({});
   const [readAlertIds, setReadAlertIds] = useState<Set<string>>(new Set());
 
-  const SNOOZE_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+  const SNOOZE_DURATION_MS = 15 * 60 * 1000;
 
   useEffect(() => {
     const activeIds = new Set(alerts.map(a => a.id));
@@ -155,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
   const visibleAlerts = alerts.filter(a => {
     const clearedAt = clearedAlerts[a.id];
     if (clearedAt && (now - clearedAt < SNOOZE_DURATION_MS)) {
-      return false; // Snoozed
+      return false;
     }
     return true;
   });
@@ -189,7 +186,6 @@ export const Header: React.FC<HeaderProps> = ({
   const userRef = useRef<HTMLDivElement>(null);
   const alertsRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Element;
@@ -258,7 +254,6 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  // Reusable User Profile Dropdown Popover
   const renderUserDropdown = () => {
     if (!currentUser) return null;
     return (
@@ -352,7 +347,6 @@ export const Header: React.FC<HeaderProps> = ({
     );
   };
 
-  // Reusable Alerts Dropdown Popover
   const renderAlertsDropdown = () => (
     <div className="absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-2 z-[110] animate-in fade-in zoom-in-95">
       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 px-2 pt-1">
@@ -409,7 +403,6 @@ export const Header: React.FC<HeaderProps> = ({
     </div>
   );
 
-  // Reusable Workshop Tools Dropdown Popover
   const renderToolsDropdown = () => (
     <div className="absolute right-0 top-full mt-2 w-[240px] sm:w-80 max-w-[calc(100vw-1rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl py-1.5 z-[110] text-xs animate-in fade-in zoom-in-95 max-h-[85vh] overflow-y-auto origin-top-right">
       <div className="px-3 py-1.5 text-[10px] font-mono text-slate-400 uppercase tracking-wider border-b border-slate-800">
@@ -464,24 +457,6 @@ export const Header: React.FC<HeaderProps> = ({
         <span>Raw Telemetry JSON</span>
       </button>
 
-      {/* Project Synopsis PDF Download & View */}
-      <button
-        onClick={() => {
-          setToolsDropdownOpen(false);
-          downloadSynopsisPDF();
-        }}
-        className="w-full px-3 py-2 text-left text-cyan-300 hover:text-white hover:bg-cyan-950/40 flex items-center justify-between transition-colors border-t border-slate-800/80 cursor-pointer"
-      >
-        <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
-          <span className="font-medium">Project Synopsis (PDF)</span>
-        </div>
-        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/40">
-          GENERATE & SAVE
-        </span>
-      </button>
-
-      {/* Cloud Database Status Item */}
       <div className="px-3 py-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-300">
         <div className="flex items-center gap-2">
           <Database className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -492,7 +467,6 @@ export const Header: React.FC<HeaderProps> = ({
         </span>
       </div>
 
-      {/* Python Diagnostic Core Engine Item */}
       <div className="px-3 py-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-300">
         <div className="flex items-center gap-2">
           <Terminal className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -503,7 +477,6 @@ export const Header: React.FC<HeaderProps> = ({
         </span>
       </div>
 
-      {/* Theme Switcher in Tools dropdown */}
       <button
         id="dropdown-theme-toggle-btn"
         onClick={() => {
@@ -523,7 +496,6 @@ export const Header: React.FC<HeaderProps> = ({
     </div>
   );
 
-  // Dedicated Scan Now Control: Used exclusively to fetch fault codes, health score, and predictive maintenance
   const renderScanControl = () => (
     <button
       id="run-diagnostics-btn"
@@ -546,7 +518,6 @@ export const Header: React.FC<HeaderProps> = ({
     </button>
   );
 
-  // Sub-renderers for modularity and clean multi-viewport rendering
   const renderBrand = () => (
     <div className="flex items-center gap-2.5 shrink-0">
       <Logo size="sm" />
@@ -594,7 +565,6 @@ export const Header: React.FC<HeaderProps> = ({
   );
 
   const renderStreamToggle = () => {
-    // Developer-only control
     if (!canSimulate) return null;
     return (
       <button
@@ -626,7 +596,6 @@ export const Header: React.FC<HeaderProps> = ({
     </div>
   );
 
-  // Developer only: matches the server, where only role === 'developer' may call the fleet routes.
   const renderFleetsButton = () => {
     if (currentUser?.role !== 'developer' || !onOpenFleets) return null;
     return (
@@ -643,7 +612,6 @@ export const Header: React.FC<HeaderProps> = ({
     );
   };
 
-  // Strictly restricted: ONLY visible to Lead Developer
   const renderDevConsoleButton = () => {
     if (!isLeadDeveloper || !onOpenDeveloperConsole) return null;
     return (
@@ -718,7 +686,6 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="apple-toolbar sticky top-0 z-50 w-full pt-[env(safe-area-inset-top)]">
       <div className="max-w-[1760px] mx-auto w-full px-4 lg:px-8">
-        {/* Phone & tablet: two compact rows */}
         <div className="md:hidden flex flex-col gap-2.5 py-2.5 w-full">
           <div className="flex items-center justify-between gap-2 w-full">
             {renderBrand()}
@@ -731,7 +698,6 @@ export const Header: React.FC<HeaderProps> = ({
               {renderUserProfile()}
             </div>
           </div>
-          {/* The button in the row above has no room for the name below sm, so it gets its own line */}
           {currentUser?.role === 'developer' && onOpenFleets && currentUser.fleetName && (
             <p className="sm:hidden -mt-1 min-w-0 truncate text-[12px] text-slate-400">Viewing {currentUser.fleetName}</p>
           )}
@@ -741,7 +707,6 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Desktop: single row */}
         <div className="hidden md:flex items-center justify-between gap-4 h-14 w-full">
           <div className="flex items-center gap-5 min-w-0">
             {renderBrand()}
@@ -783,7 +748,6 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       )}
 
-      {/* Fallback LiveTrackingModal if Header is used standalone without App.tsx parent state */}
       {!onToggleMiniMap && internalMiniMapOpen && currentVehicle && (
         <LiveTrackingModal
           isOpen={internalMiniMapOpen}
@@ -796,7 +760,6 @@ export const Header: React.FC<HeaderProps> = ({
         />
       )}
 
-      {/* Profile Security Recovery Modals */}
       <SecurityQuestionsSetupModal
         isOpen={securityQuestionsModalOpen}
         onClose={() => setSecurityQuestionsModalOpen(false)}

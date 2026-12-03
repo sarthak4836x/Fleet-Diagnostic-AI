@@ -1,19 +1,8 @@
-"""
-Tata Motors BSVI & Commercial Vehicle Heavy-Duty Telematics Diagnostic Engine
-Written in Python 3 (Standard Library - zero external dependencies required)
-"""
-
 import json
 from typing import Dict, List, Any, Tuple
 
 
 def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Evaluates real-time streaming telemetry and Diagnostic Trouble Codes (DTCs).
-    Specialized for:
-    - Tata Motors BSVI (Signa 2823, Prima 3530, Ultra, LPT with 3.3L Turbotronn / Cummins ISBe engines and Bosch MD1CS018 ECUs)
-    - North American Class 8 heavy-duty commercial fleets
-    """
     telemetry = snapshot.get("telemetry", {})
     dtc_list = telemetry.get("active_dtc_codes", [])
     coolant = float(telemetry.get("coolant_temp_c", 90))
@@ -29,7 +18,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     issues: List[str] = []
     estimated_cost_inr = 0
 
-    # 1. Critical Oil Pressure Loss (SPN 100 / P0524)
     if "P0524" in dtc_list:
         score -= 60
         issues.append("Critical engine oil pressure loss")
@@ -38,7 +26,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Perform manual mechanical oil pressure gauge verification at the filter head.")
         estimated_cost_inr += 38500
 
-    # 2. Severe Thermal Stress / Coolant Overheat
     if coolant >= 105 or "P0118" in dtc_list:
         score -= 30
         issues.append(f"Severe thermal stress ({coolant:.1f}°C coolant temp)")
@@ -47,7 +34,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Verify electronic viscous cooling fan drive engages at 100% duty cycle.")
         estimated_cost_inr += 14200
 
-    # 3. Electrical Bus Collapse (24V system)
     if voltage < 24.0 or "P0562" in dtc_list:
         score -= 25
         issues.append(f"Electrical bus collapse ({voltage:.1f}V below nominal 27.5V 24V threshold)")
@@ -56,7 +42,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Check ECM power supply harness pin tension for fretting corrosion.")
         estimated_cost_inr += 22000
 
-    # 4. NOx Emissions Spike / Aftertreatment
     if nox > 1000 or "P2202" in dtc_list:
         score -= 25
         issues.append(f"NOx emission spike ({nox:.0f} PPM) paired with sensor circuit fault")
@@ -65,7 +50,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Inspect SCR catalytic converter inlet for diesel exhaust fluid crystallization.")
         estimated_cost_inr += 28900
 
-    # 5. Exhaust Over-temperature
     if exhaust > 620:
         score -= 15
         issues.append(f"Exhaust pyrometer overload ({exhaust:.0f}°C)")
@@ -74,7 +58,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             estimated_cost_inr += 7500
         actions.append("Perform smoke test on charge air cooler piping for boost leaks causing rich-burn heat.")
 
-    # 6. DPF High Soot Accumulation / Delta-P
     if soot >= 28.0 or any(code in dtc_list for code in ["P2463", "P244B-00", "P244B"]):
         score -= 25
         issues.append(f"Tata BSVI DPF High Soot Accumulation ({soot:.1f}g) / Delta-P Restriction")
@@ -83,7 +66,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Hook up Tata diagnostic service tool and initiate stationary forced DPF regeneration.")
         estimated_cost_inr += 34500
 
-    # 7. Tata Motors Common Rail Fault (P0192-00)
     if "P0192-00" in dtc_list or "P0192" in dtc_list:
         score -= 35
         issues.append("Tata BSVI Common Rail Pressure Sensor short to ground (25% torque derate active)")
@@ -93,7 +75,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Inspect sensor pin 2 to ECU pin A83 for short to ground.")
         estimated_cost_inr += 16500
 
-    # 8. Tata Motors DEF Dosing Valve (P2047-00)
     if "P2047-00" in dtc_list or "P2047" in dtc_list:
         score -= 25
         issues.append("Tata BSVI DEF Dosing Valve open circuit / SCR efficiency derate")
@@ -102,7 +83,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Verify wiring continuity between Urea Dosing Valve and ECU pin K90.")
         estimated_cost_inr += 19800
 
-    # 9. Tata Motors EGR Throttle (P0489-00 / P0405-00)
     if any(code in dtc_list for code in ["P0489-00", "P0489", "P0405-00", "P0405"]):
         score -= 25
         issues.append("Tata BSVI EGR Actuator / Position Sensor circuit low")
@@ -111,7 +91,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("Verify 5V reference voltage at EGR pin 1 and continuity to ECU pin K37.")
         estimated_cost_inr += 24000
 
-    # 10. Tata Motors Upstream NOx Sensor Internal / CAN (P2200-86)
     if "P2200-86" in dtc_list or "P2200" in dtc_list:
         score -= 30
         issues.append("Tata BSVI Upstream NOx Sensor internal component failure (Inducement active)")
@@ -144,7 +123,6 @@ def evaluate_diagnostics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     if not parts:
         parts.append("None required - system within manufacturer tolerances.")
     else:
-        # Workshop labor allowance
         estimated_cost_inr += 4500
 
     return {

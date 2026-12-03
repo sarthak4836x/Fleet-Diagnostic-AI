@@ -72,7 +72,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
         className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
       >
         
-        {/* Modal Header */}
         <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
@@ -101,7 +100,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
           </button>
         </div>
 
-        {/* Filters & Search Toolbar */}
         <div className="p-4 border-b border-slate-800 bg-slate-900/80 flex flex-col md:flex-row gap-3 items-center justify-between">
           <div className="relative w-full md:w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -122,7 +120,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
             )}
           </div>
 
-          {/* Category Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
             {categories.map((cat) => (
               <button
@@ -140,10 +137,8 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
           </div>
         </div>
 
-        {/* Body Split View */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden min-h-[460px]">
           
-          {/* Left Column: DTC List */}
           <div className="lg:col-span-5 border-r border-slate-800 overflow-y-auto max-h-[60vh] lg:max-h-none p-3 space-y-2 bg-slate-950/40">
             <div className="text-[11px] font-mono text-slate-400 px-2 py-1 flex items-center justify-between">
               <span>Showing {filteredDtcs.length} of {TATA_MOTORS_BSVI_DTC_LIST.length} DTCs</span>
@@ -199,11 +194,9 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
             )}
           </div>
 
-          {/* Right Column: Detailed Workshop Steps & Schematic */}
           <div className="lg:col-span-7 overflow-y-auto max-h-[60vh] lg:max-h-none p-5 bg-slate-900/60 flex flex-col justify-between">
             <div className="space-y-4">
               
-              {/* Top Banner for selected DTC */}
               <div className="bg-slate-950 border border-slate-800 rounded-3xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                   <div>
@@ -223,7 +216,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
                     </h3>
                   </div>
 
-                  {/* Inject / Remove Button */}
                   <button
                     onClick={() => onAddCode(selectedDtc.code)}
                     disabled={isActive}
@@ -247,7 +239,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
                   </button>
                 </div>
 
-                {/* Subsystem & Impact Matrix */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 text-xs">
                   <div className="bg-slate-900/90 p-2.5 rounded-2xl border border-slate-800">
                     <span className="text-slate-400 text-[10px] uppercase font-mono block">Subsystem</span>
@@ -263,7 +254,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
                   </div>
                 </div>
 
-                {/* Schematic / ECU pin wiring note */}
                 {selectedDtc.schematicNote && (
                   <div className="mt-3 p-2.5 bg-blue-500/10 border border-blue-500/30 rounded-2xl flex items-start gap-2 text-xs">
                     <Cpu className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
@@ -275,7 +265,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
                 )}
               </div>
 
-              {/* Causes & Pre-Checks */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="bg-slate-950/70 border border-slate-800 rounded-3xl p-3.5">
                   <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono flex items-center gap-1.5 mb-2">
@@ -308,7 +297,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
                 </div>
               </div>
 
-              {/* Workshop Step-by-Step Troubleshooting Procedure */}
               <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4">
                 <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono flex items-center gap-2 mb-3">
                   <Wrench className="w-4 h-4 text-amber-400" />
@@ -342,7 +330,6 @@ export const TataMotorsDtcModal: React.FC<TataMotorsDtcModalProps> = ({
 
             </div>
 
-            {/* Modal Footer */}
             <div className="pt-4 mt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
               <span>Standard: Tata Motors BSVI Commercial Vehicle Service Manual</span>
               <button

@@ -79,7 +79,6 @@ describe('fleet store', () => {
   });
 });
 
-/** A fresh store and fleet module, as a newly started instance would have. */
 async function freshInstance() {
   vi.resetModules();
   const { kv: freshKv } = await import('../server/kvStore');
@@ -108,13 +107,12 @@ describe('fleet list migration', () => {
     ]);
     expect(await store.getFleet('flt_0ld001')).toEqual(oldFleet);
 
-    // A change made after the first run survives a second run.
     await store.setFleetStatus('flt_0ld001', 'active');
     await freshKv.del(READY);
     await store.migrateFleetData();
     expect((await store.getFleet('flt_0ld001'))?.status).toBe('active');
     expect((await store.getFleets()).filter((f) => f.isDemo)).toHaveLength(1);
-    expect(await freshKv.get(OLD_FLEETS)).toEqual([oldFleet]); // read, never written
+    expect(await freshKv.get(OLD_FLEETS)).toEqual([oldFleet]);
     vi.resetModules();
   });
 
@@ -129,7 +127,6 @@ describe('fleet list migration', () => {
   it('an interrupted migration completes without overwriting a record changed since', async () => {
     const { freshKv, store } = await freshInstance();
     await freshKv.set(OLD_FLEETS, [oldFleet, { ...oldFleet, id: 'flt_0ld002', name: 'Second Co' }]);
-    // The first run copied Old Co, which was reactivated before the run was finished.
     await freshKv.setIfAbsent('fleetdiag_fleet_v2:flt_0ld001', { ...oldFleet, status: 'active' });
     await store.migrateFleetData();
     expect((await store.getFleet('flt_0ld001'))?.status).toBe('active');
@@ -160,7 +157,6 @@ describe('fleet list migration', () => {
     await expect(store.getFleets()).rejects.toThrow();
     expect(await freshKv.get(READY)).toBeNull();
 
-    // Once the value is repaired the next call migrates.
     await freshKv.set(OLD_FLEETS, [oldFleet]);
     expect((await store.getFleets()).map((f) => f.id)).toEqual(['flt_demo', 'flt_0ld001']);
     vi.resetModules();
@@ -208,7 +204,7 @@ describe('fleet list migration', () => {
     } finally {
       spy.mockRestore();
     }
-    await freshKv.set('fleetdiag_fleet_v2:flt_alias', made); // a record stored under the wrong ID
+    await freshKv.set('fleetdiag_fleet_v2:flt_alias', made);
     expect(await store.getFleet('flt_alias')).toBeNull();
     vi.resetModules();
   });

@@ -1,10 +1,3 @@
-// Password-reset one-time codes.
-//
-// Codes are generated, stored and verified ONLY on the server. This prototype has no
-// mail server, so only with OTP_DEMO_MODE=true (see otpEnabled) the server returns the
-// code and we show it in a simulated inbox. In production the code is never sent to the
-// browser.
-
 export interface SentEmailRecord {
   id: string;
   to: string;
@@ -74,5 +67,4 @@ export async function verifyPasswordResetOtp(identifier: string, enteredCode: st
   }
 }
 
-/** Kept for API compatibility; codes are single-use on the server. */
 export function clearActiveOtp(_identifier: string): void {}

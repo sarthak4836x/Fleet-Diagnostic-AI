@@ -32,10 +32,8 @@ export const LiveTrackingModal: React.FC<LiveTrackingModalProps> = ({
   speedKmh,
   onSelectVehicle,
 }) => {
-  // Completely lock the background homepage from scrolling while this modal is open
   useBodyScrollLock(isOpen);
 
-  // Close on Escape key press
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -73,7 +71,6 @@ export const LiveTrackingModal: React.FC<LiveTrackingModalProps> = ({
         className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden relative text-slate-100 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Top Bar */}
         <div className="bg-slate-950 px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
@@ -95,7 +92,6 @@ export const LiveTrackingModal: React.FC<LiveTrackingModalProps> = ({
             </div>
           </div>
 
-          {/* Controls: Vehicle Quick Switcher & Close */}
           <div className="flex items-center gap-2 shrink-0">
             {allVehicles.length > 1 && onSelectVehicle && (
               <div className="relative">
@@ -126,7 +122,6 @@ export const LiveTrackingModal: React.FC<LiveTrackingModalProps> = ({
           </div>
         </div>
 
-        {/* Modal Body: Google Maps Live Tracking Component */}
         <div className="flex-1 overflow-y-auto p-2 sm:p-4 bg-slate-950">
           <GoogleMapsLiveTracking
             vehicle={vehicle}
@@ -138,7 +133,6 @@ export const LiveTrackingModal: React.FC<LiveTrackingModalProps> = ({
           />
         </div>
 
-        {/* Modal Bottom Diagnostics Strip */}
         <div className="bg-slate-950/90 px-4 py-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono shrink-0">
           <div className="flex items-center gap-3 text-slate-400 text-[11px] flex-wrap">
             <span className="flex items-center gap-1 text-slate-200">

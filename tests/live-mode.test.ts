@@ -32,7 +32,7 @@ describe('otpEnabled', () => {
   });
 
   it('needs a server of our own to listen on loopback only', () => {
-    expect(otpEnabled({ OTP_DEMO_MODE: 'true' })).toBe(false); // server.ts listens on 0.0.0.0
+    expect(otpEnabled({ OTP_DEMO_MODE: 'true' })).toBe(false);
     expect(otpEnabled({ OTP_DEMO_MODE: 'true', FLEETDIAG_HOST: '0.0.0.0' })).toBe(false);
     expect(otpEnabled({ OTP_DEMO_MODE: 'true', FLEETDIAG_HOST: '::' })).toBe(false);
     expect(otpEnabled({ OTP_DEMO_MODE: 'true', FLEETDIAG_HOST: '192.0.2.10' })).toBe(false);
@@ -50,7 +50,6 @@ describe('redisKeyPrefix', () => {
   });
 });
 
-// The whole server on a preview (VERCEL=1, no VERCEL_ENV: not live) that never opted in to demo reset.
 describe('non-live server without OTP_DEMO_MODE', () => {
   const DEMO_ANSWERS = ['Pune Engineering Bay', 'Patil', 'Tata Prima'];
   let app: Express;
@@ -88,7 +87,6 @@ describe('non-live server without OTP_DEMO_MODE', () => {
     expect(login.status).toBe(200);
     expect(login.body.user.hasSecurityQuestions).toBe(false);
 
-    // The same store and auth module the server uses, to stand in for a store seeded in demo mode.
     const { kv } = await import('../server/kvStore');
     const { hashSecret } = await import('../server/auth');
     const key = `fleetdiag_user_v3:${login.body.user.id}`;
@@ -102,7 +100,6 @@ describe('non-live server without OTP_DEMO_MODE', () => {
     expect(demo.status).toBe(400);
     expect(demo.body.resetToken).toBeUndefined();
 
-    // Answers of the account's own still work, so only the public ones are refused.
     await storeAnswers(['Own answer one', 'Own answer two', 'Own answer three']);
     const own = await post('/api/auth/verify-security-answers', {
       identifier: 'admin',
@@ -113,7 +110,6 @@ describe('non-live server without OTP_DEMO_MODE', () => {
   });
 });
 
-// The whole server, loaded the way Vercel's production deployment runs it.
 describe('live site', () => {
   const REAL_PASSWORD = 'A-private-password-42';
   let app: Express;
@@ -124,9 +120,9 @@ describe('live site', () => {
   beforeAll(async () => {
     vi.resetModules();
     vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('OTP_DEMO_MODE', 'true'); // someone leaves it on: it must be ignored
+    vi.stubEnv('OTP_DEMO_MODE', 'true');
     vi.stubEnv('FLEETDIAG_PASSWORD_DEVELOPER', REAL_PASSWORD);
-    vi.stubEnv('FLEETDIAG_PASSWORD_TECHNICIAN', ''); // never configured
+    vi.stubEnv('FLEETDIAG_PASSWORD_TECHNICIAN', '');
     app = (await import('../server')).default as unknown as Express;
   });
 

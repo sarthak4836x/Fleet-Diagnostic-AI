@@ -55,14 +55,11 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
 }) => {
   useBodyScrollLock(isOpen);
 
-  // Target vehicle selection: 'ALL' or specific vehicle_id
   const [targetVehicleId, setTargetVehicleId] = useState<string>(selectedVehicleId || 'ALL');
 
-  // Simulator interval & scenario
   const [streamIntervalMs, setStreamIntervalMs] = useState<number>(2000);
   const [scenario, setScenario] = useState<SimScenario>('nominal');
 
-  // Custom manual hex payload input
   const [manualPayload, setManualPayload] = useState<string>(
     'Mode 01 PID 0C response: 41 0C 1A F8\n' +
     'Mode 01 PID 05 response: 41 05 82\n' +
@@ -70,13 +67,11 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
     'Mode 01 PID 11 response: 41 11 5A'
   );
 
-  // Live stream outputs
   const [currentDecoded, setCurrentDecoded] = useState<DecodedTelematicsOutput | null>(null);
   const [streamLogs, setStreamLogs] = useState<Array<{ id: string; time: string; vehicleId: string; raw: string }>>([]);
   const [copiedJson, setCopiedJson] = useState(false);
   const [manualInjectedSuccess, setManualInjectedSuccess] = useState(false);
 
-  // State refs for simulation loop and dynamic props
   const simTimerRef = useRef<any>(null);
   const tickRef = useRef<number>(0);
   const vehicleIndexRef = useRef<number>(0);
@@ -93,17 +88,14 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
   const onDataReceivedRef = useRef(onDataReceived);
   onDataReceivedRef.current = onDataReceived;
 
-  // Track dynamic thermal and load physics across ticks
   const simPhysRef = useRef({ coolant: 89, climbTicks: 0 });
 
-  // Synchronize targetVehicleId when selectedVehicleId changes from outside
   useEffect(() => {
     if (selectedVehicleId && targetVehicleId !== 'ALL' && targetVehicleId !== selectedVehicleId) {
       setTargetVehicleId(selectedVehicleId);
     }
   }, [selectedVehicleId, targetVehicleId]);
 
-  // Handle ESC key close
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -113,7 +105,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Main autonomous simulation loop
   useEffect(() => {
     if (!isOpen || !isSimulating) {
       if (simTimerRef.current) {
@@ -132,7 +123,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
       const currentTarget = targetVehicleIdRef.current;
       const currentScenario = scenarioRef.current;
 
-      // Determine which vehicle is sending this frame
       let activeVehicle: FleetVehicle | undefined;
       if (currentTarget === 'ALL') {
         activeVehicle = currentVehicles[vehicleIndexRef.current % currentVehicles.length];
@@ -143,7 +133,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
 
       if (!activeVehicle) return;
 
-      // Generate realistic dynamic telemetry based on scenario and vehicle
       const baseRpm = activeVehicle.telemetry?.engine_rpm || 1350;
       const baseSpeed = activeVehicle.telemetry?.speed_kmh || 68;
       const baseCoolant = activeVehicle.telemetry?.coolant_temp_c || 88;
@@ -155,7 +144,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
       let simLoad = baseLoad;
       let simDtcs: string[] = [...(activeVehicle.telemetry?.active_dtc_codes || [])];
 
-      // Oscillations and Scenario Dynamics
       const wave = Math.sin(tick * 0.4);
 
       if (currentScenario === 'nominal') {
@@ -170,12 +158,10 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
         simCoolant = Math.round(simPhysRef.current.coolant);
         simLoad = Math.round(48 + wave * 6);
       } else if (currentScenario === 'high_load') {
-        // High Load Hill Climb: RPM increases into high power band and coolant temperature rises
         simPhysRef.current.climbTicks += 1;
         const progress = Math.min(1, simPhysRef.current.climbTicks / 10);
         simRpm = Math.min(2180, Math.round(1650 + progress * 360 + wave * 90));
         simSpeed = Math.max(56, Math.round(72 - progress * 10 + wave * 2));
-        // Temperature rises continuously under prolonged hill climb
         simPhysRef.current.coolant = Math.min(104, Number((simPhysRef.current.coolant + 0.45).toFixed(1)));
         simCoolant = Math.round(simPhysRef.current.coolant);
         simLoad = Math.min(95, Math.round(80 + progress * 14 + wave * 3));
@@ -185,21 +171,20 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
         simPhysRef.current.coolant = Math.min(115, Number((simPhysRef.current.coolant + 0.75).toFixed(1)));
         simCoolant = Math.round(simPhysRef.current.coolant);
         simLoad = 86;
-        if (!simDtcs.includes('P0217')) simDtcs.push('P0217'); // Engine Coolant Over Temperature
+        if (!simDtcs.includes('P0217')) simDtcs.push('P0217');
       } else if (currentScenario === 'faults') {
         simRpm = Math.round(1480 + (tick % 2 === 0 ? 120 : -80));
         simSpeed = Math.round(64 + wave * 6);
         simCoolant = 91;
         simLoad = 58;
-        if (!simDtcs.includes('P0171')) simDtcs.push('P0171'); // System Too Lean (Bank 1)
-        if (!simDtcs.includes('P0300')) simDtcs.push('P0300'); // Random / Multiple Cylinder Misfire
+        if (!simDtcs.includes('P0171')) simDtcs.push('P0171');
+        if (!simDtcs.includes('P0300')) simDtcs.push('P0300');
       } else if (currentScenario === 'corrupted') {
         simRpm = 1350;
         simSpeed = 70;
         simCoolant = 89;
       }
 
-      // Generate raw OBD-II hexadecimal string
       let rawPayload = generateSimulatedObdHex({
         engine_rpm: simRpm,
         speed_kmh: simSpeed,
@@ -208,16 +193,13 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
         active_dtc_codes: simDtcs,
       });
 
-      // Inject edge transmission corruption if corrupted scenario is active
       if (currentScenario === 'corrupted' && tick % 2 === 0) {
         rawPayload += '\nCORRUPTED_CAN_FRAME_ERR_0x7F_NOISE\nMode 01 PID 99 response: 41 99 FF';
       }
 
-      // Decode using expert automotive telematics decoder
       const decoded = decodeRawTelematicsPayload(rawPayload);
       setCurrentDecoded(decoded);
 
-      // Append to rolling log (keep last 20 frames)
       const logEntry = {
         id: `${Date.now()}-${Math.random()}`,
         time: new Date().toLocaleTimeString(),
@@ -227,7 +209,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
 
       setStreamLogs((prev) => [logEntry, ...prev.slice(0, 25)]);
 
-      // Push telemetry updates to application state for the vehicle
       const updates: Partial<VehicleSnapshot['telemetry']> = {};
       if (decoded.telemetry_metrics.engine_rpm !== null) updates.engine_rpm = decoded.telemetry_metrics.engine_rpm;
       if (decoded.telemetry_metrics.vehicle_speed_kmh !== null) updates.speed_kmh = decoded.telemetry_metrics.vehicle_speed_kmh;
@@ -238,7 +219,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
       onDataReceivedRef.current?.(updates, activeVehicle.vehicle_id);
     };
 
-    // Run first step with a slight timeout so it doesn't trigger during initial synchronous render
     const initialTimer = setTimeout(runSimulationStep, 20);
 
     simTimerRef.current = setInterval(runSimulationStep, streamIntervalMs);
@@ -253,7 +233,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Manual payload inject handler
   const handleInjectManual = () => {
     if (!manualPayload.trim()) return;
 
@@ -305,7 +284,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/85 backdrop-blur-md animate-fadeIn"
     >
       <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-6xl shadow-2xl relative text-slate-100 p-4 sm:p-6 flex flex-col max-h-[94vh] overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-3xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
@@ -344,7 +322,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
           </button>
         </div>
 
-        {/* Fleet Vehicle Stream Selector Bar */}
         <div className="py-3 border-b border-slate-800/80">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -372,7 +349,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
-            {/* Multiplexed ALL button */}
             <button
               onClick={() => setTargetVehicleId('ALL')}
               className={`px-3 py-1.5 rounded-3xl text-xs font-mono font-medium flex items-center gap-1.5 border shrink-0 transition-all ${
@@ -385,7 +361,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
               <span>All Fleet Vehicles (Multiplexed)</span>
             </button>
 
-            {/* Individual Vehicle Pills */}
             {vehicles.map((v) => {
               const isSelected = targetVehicleId === v.vehicle_id;
               const hasDtcs = (v.telemetry.active_dtc_codes?.length || 0) > 0;
@@ -412,7 +387,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
           </div>
         </div>
 
-        {/* Simulation Controls & Scenario Injectors */}
         <div className="py-2.5 px-3 bg-slate-950/90 rounded-3xl border border-slate-800/80 my-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
           <div className="flex items-center gap-2">
             {isLeadDeveloper && (
@@ -480,12 +454,9 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
           )}
         </div>
 
-        {/* Content Body: Split Screen. Everything in it comes from generated frames, so demo fleets only */}
         {isLeadDeveloper ? (
         <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left Column (7 cols): Live Raw Incoming OBD-II Hex Stream */}
           <div className="lg:col-span-7 flex flex-col space-y-3">
-            {/* Live Metrics Extractors */}
             {currentDecoded && (
               <div className="bg-slate-950 p-3 rounded-3xl border border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
@@ -541,7 +512,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
                   </div>
                 </div>
 
-                {/* DTC Badges if extracted */}
                 {currentDecoded.diagnostic_trouble_codes.length > 0 && (
                   <div className="pt-1 flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] font-mono text-rose-400 uppercase font-semibold">
@@ -558,7 +528,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
                   </div>
                 )}
 
-                {/* Warnings / Corrupted frames */}
                 {currentDecoded.decoding_errors.length > 0 && (
                   <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 font-mono space-y-0.5">
                     <span className="font-bold flex items-center gap-1">
@@ -573,7 +542,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
               </div>
             )}
 
-            {/* Live Incoming Hex Stream Terminal */}
             <div className="flex-1 flex flex-col bg-[#05080f] rounded-3xl border border-slate-800 p-3 font-mono text-xs overflow-hidden min-h-[160px]">
               <div className="flex items-center justify-between pb-1.5 border-b border-slate-800/80 mb-2">
                 <span className="text-[10px] uppercase text-slate-400 flex items-center gap-1.5">
@@ -598,7 +566,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
               </div>
             </div>
 
-            {/* Manual Raw Hex Transmission Box */}
             <div className="bg-slate-950 p-3 rounded-3xl border border-slate-800 space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-mono text-slate-300 uppercase flex items-center gap-1.5">
@@ -638,7 +605,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
             </div>
           </div>
 
-          {/* Right Column (5 cols): Standardized Backend JSON Output */}
           <div className="lg:col-span-5 flex flex-col space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-mono text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
@@ -689,7 +655,6 @@ export const ObdConnectionModal: React.FC<ObdConnectionModalProps> = ({
           <div className="flex-1 flex items-center justify-center py-16 text-sm text-slate-400">No OBD stream is connected.</div>
         )}
 
-        {/* Modal Footer */}
         <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
           <div className="flex items-center gap-2">
             <span>Protocol: SAE J1979 OBD-II Mode 01/03 & ISO 15765 CAN</span>

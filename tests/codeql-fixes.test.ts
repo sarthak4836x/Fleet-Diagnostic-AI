@@ -1,4 +1,3 @@
-// Regression tests for the issues CodeQL code scanning reported on the first public release.
 import { describe, it, expect, vi } from 'vitest';
 import type { Request, Response } from 'express';
 import { payloadSanitizationMiddleware } from '../server';
@@ -14,7 +13,6 @@ function sanitize(body: unknown): unknown {
 }
 
 describe('script tag neutralising (js/bad-tag-filter)', () => {
-  // Every one of these slipped past the old "<script>...</script>" regex.
   const bypasses = [
     '<script>alert(1)</script>',
     '<script>alert(1)</script >',

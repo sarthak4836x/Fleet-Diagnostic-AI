@@ -6,9 +6,6 @@ import { kv } from '../server/kvStore';
 import { createAccount, isEmailTaken } from '../server/auth';
 import { DEMO_FLEET_ID } from '../server/fleetStore';
 
-// A browser that has signed in to an account before carries a known-device cookie for it (one per
-// account). Strangers who lock the account with wrong passwords do not lock that browser out; its own
-// mistakes lock only it.
 let ipCounter = 0;
 const nextIp = () => `10.15.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
 const post = (url: string, body: object, cookie?: string) => {
@@ -23,11 +20,9 @@ function setCookies(res: request.Response): string[] {
   const raw = res.headers['set-cookie'] as unknown;
   return Array.isArray(raw) ? raw : raw ? [String(raw)] : [];
 }
-/** The known-device cookie this response sets (not one it removes). */
 function deviceSetCookie(res: request.Response): string | undefined {
   return setCookies(res).find((c) => DEVICE_NAME.test(c) && !/Max-Age=0/.test(c));
 }
-/** Signs in and returns the known-device cookie, as `name=value`. */
 async function knownDevice(identifier: string, password: string): Promise<string> {
   const res = await login(identifier, password);
   expect(res.status).toBe(200);
@@ -39,7 +34,6 @@ async function lockAccountWithoutCookie(identifier: string) {
   for (let i = 0; i < 5; i++) expect((await login(identifier, `Stranger-${i}-guess`)).status).toBe(401);
   expect((await login(identifier, 'Stranger-6-guess')).status).toBe(429);
 }
-/** A fresh account of its own, so a test never depends on what earlier tests did. */
 async function freshAccount(tag: string) {
   const { user, temporaryPassword } = await createAccount({
     name: `Device ${tag}`,
@@ -49,7 +43,6 @@ async function freshAccount(tag: string) {
   });
   return { id: user.id, email: user.email, password: temporaryPassword };
 }
-/** A device token signed with the test secret, as the server would sign one. */
 function signDevice(payload: object): string {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', process.env.SESSION_SECRET!).update(body).digest('base64url');
@@ -69,14 +62,12 @@ describe('known-device cookie', () => {
     const header = deviceSetCookie(res)!;
     expect(header).toMatch(/HttpOnly/);
     expect(header).toMatch(/SameSite=Strict/);
-    expect(header).toMatch(/Max-Age=15552000/); // 180 days
+    expect(header).toMatch(/Max-Age=15552000/);
     expect(header).toMatch(/Path=\/api\/auth\/login/);
     expect(setCookies(res).some((c) => c.startsWith('fd_session='))).toBe(true);
     const [name, value] = header.split(';')[0].split('=');
-    // The name never shows the account ID.
     expect(name).not.toContain(res.body.user.id);
 
-    // It grants nothing on its own, not even when passed off as a session.
     for (const cookie of [`${name}=${value}`, `fd_session=${value}`]) {
       expect((await request(app).get('/api/fleet').set('X-Forwarded-For', nextIp()).set('Cookie', cookie)).status).toBe(401);
       expect((await request(app).get('/api/auth/me').set('X-Forwarded-For', nextIp()).set('Cookie', cookie)).body.user).toBeNull();
@@ -102,7 +93,6 @@ describe('known-device cookie', () => {
     const without = await login('director', 'Test-director-1');
     expect(without.status).toBe(429);
     expect(without.body.error).toBe('Too many failed attempts. Try again in 5 minutes.');
-    // The owner's sign-in did not lift the lock for everyone else.
     expect((await login('director', 'Test-director-1')).status).toBe(429);
   });
 
@@ -119,7 +109,6 @@ describe('known-device cookie', () => {
 
     await lockAccountWithoutCookie(a.email);
     expect((await signIn(a)).status).toBe(200);
-    // B's cookie on its own does not unlock A.
     expect((await login(a.email, a.password, bCookie)).status).toBe(429);
   });
 
@@ -136,10 +125,8 @@ describe('known-device cookie', () => {
 
     const keys = increment.mock.calls.map(([key]) => String(key));
     expect(keys.some((k) => k.startsWith(`fleetdiag_user_login_`) && k.includes(me))).toBe(false);
-    // Five counted; the sixth is refused by the device's lock before it is counted.
     expect(keys.filter((k) => k.startsWith(`fleetdiag_user_device_fails_v3:${me}:`))).toHaveLength(5);
 
-    // Another known device and a browser without the cookie are unaffected.
     expect((await login('tech', 'Test-technician-1', other)).status).toBe(200);
     expect((await login('tech', 'Test-technician-1')).status).toBe(200);
   });
@@ -167,22 +154,20 @@ describe('known-device cookie', () => {
 
     await lockAccountWithoutCookie(target.email);
 
-    // Control: a token signed the same way, but current, is accepted, so the expired one below is
-    // refused for its expiry alone.
     const current = signDevice({ ...payload, iat: now - 100, exp: now + 3600 });
     expect((await login(target.email, target.password, `${name}=${current}`)).status).toBe(200);
 
     const candidates = [
-      managers, // another account's genuine cookie, under its own name
-      `${name}=${managersValue}`, // another account's genuine cookie, under this account's name
-      `${name}=${forgedBody}.${managersValue.split('.')[1]}`, // re-pointed at this account, old signature
-      `${name}=${body}.${sig.slice(0, -2)}xx`, // bad signature
-      `${name}=${session}`, // this account's own session token
-      `${name}=${signDevice({ ...payload, iat: now - 7200, exp: now - 60 })}`, // validly signed, expired
+      managers,
+      `${name}=${managersValue}`,
+      `${name}=${forgedBody}.${managersValue.split('.')[1]}`,
+      `${name}=${body}.${sig.slice(0, -2)}xx`,
+      `${name}=${session}`,
+      `${name}=${signDevice({ ...payload, iat: now - 7200, exp: now - 60 })}`,
       `${name}=not-a-token`,
       `${name}=${'a'.repeat(5000)}`,
       `${name}=.`,
-      `fd_device=${value}`, // the right token under a generic name
+      `fd_device=${value}`,
     ];
     for (const cookie of candidates) {
       const res = await login(target.email, target.password, cookie);
@@ -216,7 +201,6 @@ describe('known-device cookie', () => {
     const set = setCookies(res).filter((c) => c.startsWith('fd_device'));
     const removed = set.filter((c) => /Max-Age=0/.test(c)).map((c) => c.split('=')[0]);
     expect(set.filter((c) => !/Max-Age=0/.test(c))).toHaveLength(1);
-    // 17 others, 9 may stay beside this account's: the 8 removed are all junk.
     expect(removed).toHaveLength(8);
     expect(removed.every((n) => junk.some((j) => j.startsWith(`${n}=`)))).toBe(true);
     for (const c of setCookies(res).filter((c) => /Max-Age=0/.test(c))) expect(c).toMatch(/Path=\/api\/auth\/login/);
@@ -239,7 +223,6 @@ describe('known-device cookie', () => {
     expect(plain.status).toBe(401);
     expect(plain.body).toEqual({ error: 'Incorrect email/username or password.' });
     expect(plain.cookies).toEqual([]);
-    // A known name with its own cookie takes the same shape too.
     const known = await calls('manager', device);
     expect(known.calls).toEqual(plain.calls);
     expect(known.body).toEqual(plain.body);

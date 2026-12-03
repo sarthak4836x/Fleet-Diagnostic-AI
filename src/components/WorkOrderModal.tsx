@@ -64,7 +64,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-700 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative text-slate-100 p-6 md:p-8"
       >
-        {/* Modal Controls (Hidden in Print) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-6 no-print">
           <div className="flex items-center gap-2">
             <Truck className="w-5 h-5 text-amber-400 shrink-0" />
@@ -95,9 +94,7 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
           </div>
         </div>
 
-        {/* PRINTABLE TICKET BODY */}
         <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-3xl shadow-inner font-sans print:shadow-none print:p-0">
-          {/* Header */}
           <div className="border-b-2 border-slate-900 pb-4 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -115,7 +112,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
             </div>
           </div>
 
-          {/* Vehicle Info Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-100 rounded-2xl mb-6 text-xs font-mono">
             <div>
               <span className="text-slate-500 block text-[10px] uppercase">Vehicle / Unit ID</span>
@@ -137,7 +133,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
             </div>
           </div>
 
-          {/* Telemetry Snapshot at Incident (with Metric & Soot) */}
           <div className="mb-6">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">
               Incident Sensor Snapshot Data (Metric / Indian Standard)
@@ -184,7 +179,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
             </div>
           </div>
 
-          {/* AI Assessment */}
           {result && (
             <div className="border border-slate-300 rounded-2xl p-4 mb-6 bg-slate-50">
               <div className="flex items-center justify-between mb-2">
@@ -217,7 +211,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
             </div>
           )}
 
-          {/* Required Parts Requisition with Prices in INR */}
           {result && (
             <div className="mb-6">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">
@@ -268,7 +261,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
             </div>
           )}
 
-          {/* Technician Action Steps */}
           {result && (
             <div className="mb-6">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">
@@ -285,7 +277,6 @@ export const WorkOrderModal: React.FC<WorkOrderModalProps> = ({
             </div>
           )}
 
-          {/* Sign-off lines */}
           <div className="grid grid-cols-2 gap-8 pt-6 border-t-2 border-slate-900 text-xs font-mono mt-8">
             <div>
               <div className="border-b border-slate-400 h-8 mb-1"></div>

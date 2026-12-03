@@ -4,9 +4,6 @@ import app from '../server';
 import { createAccount, isEmailTaken } from '../server/auth';
 import { DEMO_FLEET_ID } from '../server/fleetStore';
 
-// A guesser who paces 4 wrong tries per 4 minutes never fills the short counter. A second count,
-// kept for a day and only added to once a wrong password is confirmed, ends that at 20 with a
-// one-hour lock. It is only consulted for wrong passwords, so it never refuses a right one by itself.
 let ipCounter = 0;
 const nextIp = () => `10.16.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
 const post = (url: string, body: object, cookie?: string) => {
@@ -23,7 +20,6 @@ const advance = (ms: number) => {
   vi.setSystemTime(clock);
 };
 
-/** n wrong tries, 4 at a time, a little over 4 minutes apart, so the short counter never reaches 5. */
 async function paced(n: number, attempt: (i: number) => Promise<number>, wrongStatus = 401) {
   for (let i = 0; i < n; i++) {
     if (i > 0 && i % 4 === 0) advance(4 * MIN + 1000);
@@ -54,7 +50,7 @@ afterEach(() => {
 
 function useClock() {
   vi.useFakeTimers({ toFake: ['Date'] });
-  advance(6 * 60 * MIN); // well past anything an earlier test left behind
+  advance(6 * 60 * MIN);
 }
 
 describe('daily cap on wrong passwords', () => {
@@ -71,7 +67,6 @@ describe('daily cap on wrong passwords', () => {
     advance(30 * MIN);
     expect((await login(who.email, who.password)).status).toBe(429);
     advance(31 * MIN);
-    // The day's count is still 20, but it never refuses a right password by itself.
     expect((await login(who.email, who.password)).status).toBe(200);
   });
 
@@ -85,7 +80,7 @@ describe('daily cap on wrong passwords', () => {
     advance(4 * MIN + 1000);
     await paced(19, wrongLogin(who.email));
     advance(4 * MIN + 1000);
-    expect((await login(who.email, who.password)).status).toBe(200); // 38 wrong today, but never 20 in a row
+    expect((await login(who.email, who.password)).status).toBe(200);
   });
 
   it('the same on a known device: its own day count and one-hour lock, and the account is untouched', async () => {
@@ -100,7 +95,7 @@ describe('daily cap on wrong passwords', () => {
     const locked = await login(who.email, who.password, device);
     expect(locked.status).toBe(429);
     expect(locked.body.error).toBe('Too many failed attempts. Try again in 60 minutes.');
-    expect((await login(who.email, who.password)).status).toBe(200); // without the cookie: the account is fine
+    expect((await login(who.email, who.password)).status).toBe(200);
     advance(61 * MIN);
     expect((await login(who.email, who.password, device)).status).toBe(200);
   });

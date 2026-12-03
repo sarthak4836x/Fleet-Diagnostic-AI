@@ -1,7 +1,3 @@
-/**
- * Developer-only fleet management: list, create (with its first owner), suspend/reactivate,
- * and switch which fleet the developer is viewing.
- */
 import type { Express, RequestHandler, Request, Response } from "express";
 import {
   AccountError,
@@ -51,7 +47,6 @@ export function registerFleetRoutes(app: Express, opts: { guards: RequestHandler
       const { name, ownerName, ownerEmail } = req.body ?? {};
       const fleetName = typeof name === "string" ? name.trim() : "";
       if (fleetName.length < 2 || fleetName.length > 80) throw new AccountError("Fleet name must be 2 to 80 characters.", 400);
-      // Check the owner before creating the fleet so a bad owner never leaves an empty fleet behind.
       if (typeof ownerName !== "string" || !ownerName.trim() || ownerName.length > 80) throw new AccountError("A valid name is required.", 400);
       if (!isValidAccountEmail(ownerEmail)) throw new AccountError("A valid email is required.", 400);
       if (await isEmailTaken(ownerEmail)) throw new AccountError("An account with this email already exists.", 409);
@@ -63,7 +58,6 @@ export function registerFleetRoutes(app: Express, opts: { guards: RequestHandler
     })
   );
 
-  // Registered before any /api/fleets/:id route; it is a POST and the :id route is a PATCH, so they never overlap.
   app.post(
     "/api/fleets/active",
     ...guards,

@@ -19,9 +19,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return saved;
       }
     } catch {
-      // fallback
     }
-    // Dark is the default; someone who switches to light keeps it (saved above).
     return 'nighttime';
   });
 

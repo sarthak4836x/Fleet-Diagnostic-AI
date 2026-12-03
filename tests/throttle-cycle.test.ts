@@ -1,8 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 
-// Counting works, but every way of clearing an attempt counter fails (both the delete and the
-// reset to 0). The lockout must still end on time: a stuck count may never lock the account again
-// once its lock has run out, whatever the cleanup calls did.
 vi.mock('../server/kvStore', async () => {
   const actual = await vi.importActual<typeof import('../server/kvStore')>('../server/kvStore');
   const inner = actual.memoryStore();
@@ -52,7 +49,7 @@ describe('when the delete and the reset of an attempt counter both fail', () => 
     for (let i = 0; i < 5; i++) expect((await login('director', `Wrong-${i}-c`)).status).toBe(401);
     expect((await login('director', 'Test-director-1')).status).toBe(429);
     at(4 * MIN);
-    expect((await login('director', 'Test-director-1')).status).toBe(429); // still locked
+    expect((await login('director', 'Test-director-1')).status).toBe(429);
     at(5 * MIN + 1000);
     expect((await login('director', 'Test-director-1')).status).toBe(200);
   });
@@ -63,7 +60,7 @@ describe('when the delete and the reset of an attempt counter both fail', () => 
     at(20 * MIN);
     for (let i = 0; i < 5; i++) expect((await login('manager', `Wrong-${i}-d`)).status).toBe(401);
     expect((await login('manager', 'Test-manager-1')).status).toBe(429);
-    at(20 * MIN + 7 * MIN); // past the lock key's own expiry (lock + 1 minute)
+    at(20 * MIN + 7 * MIN);
     expect((await login('manager', 'Test-manager-1')).status).toBe(200);
   });
 

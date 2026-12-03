@@ -19,7 +19,6 @@ export interface TataDtcItem {
 }
 
 export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
-  // --- Common Rail & Fuel Pressure ---
   {
     code: 'P0192-00',
     baseCode: 'P0192',
@@ -266,7 +265,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
       { step: 4, action: 'Clear and check DTC' },
     ],
   },
-  // --- Piezo Injectors (Cylinders 1 to 4) ---
   {
     code: 'P0201-00',
     baseCode: 'P0201',
@@ -384,7 +382,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Coolant Temperature Sensor (ECT) ---
   {
     code: 'P0117-00',
     baseCode: 'P0117',
@@ -464,7 +461,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Mass Air Flow (PFM / AMF) & Intake Charging ---
   {
     code: 'P0100-00',
     baseCode: 'P0100',
@@ -597,7 +593,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Manifold Absolute Pressure & Temp (TMAP) ---
   {
     code: 'P0107-00',
     baseCode: 'P0107',
@@ -677,7 +672,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Turbocharger EVGT (Electronic Variable Geometry) ---
   {
     code: 'P006E-00',
     baseCode: 'P006E',
@@ -833,7 +827,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Accelerator Pedal & Switches ---
   {
     code: 'P0120-11',
     baseCode: 'P0120',
@@ -932,7 +925,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Fuel Temperature & Water in Fuel ---
   {
     code: 'P0180-11',
     baseCode: 'P0180',
@@ -973,7 +965,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     schematicNote: 'Active High input to ECU pin K17 when water detected in filter.',
   },
 
-  // --- Engine Speed & Cam/Crank Synchronization ---
   {
     code: 'P0335-00',
     baseCode: 'P0335',
@@ -1016,7 +1007,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     schematicNote: 'Hall Effect sensor. Digital input to ECU terminal A49. Synchronized with crank to initiate fuel injection.',
   },
 
-  // --- Exhaust Gas Recirculation (EGR) & Exhaust Throttle Valve (ETV) ---
   {
     code: 'P0405-00',
     baseCode: 'P0405',
@@ -1187,7 +1177,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Aftertreatment: DOC & DPF & Differential Pressure ---
   {
     code: 'P0425-85',
     baseCode: 'P0425',
@@ -1347,7 +1336,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Selective Catalytic Reduction (SCR) & AdBlue / DEF Dosing ---
   {
     code: 'P20EE-00',
     baseCode: 'P20EE',
@@ -1611,7 +1599,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- NOx Sensors (Upstream & Downstream) ---
   {
     code: 'P2200-86',
     baseCode: 'P2200',
@@ -1682,7 +1669,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- Electrical, Starting & CAN Bus ---
   {
     code: 'P0562-00',
     baseCode: 'P0562',
@@ -1773,7 +1759,6 @@ export const TATA_MOTORS_BSVI_DTC_LIST: TataDtcItem[] = [
     ],
   },
 
-  // --- ECU Internal & FCCU Alarms ---
   {
     code: 'P0215-00',
     baseCode: 'P0215',

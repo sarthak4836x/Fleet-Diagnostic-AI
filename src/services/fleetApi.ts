@@ -1,8 +1,5 @@
-// All fleet data goes through the session-protected server API. The browser has no direct
-// connection to any database, so a signed-out visitor can't read or change anything.
 import { DiagnosticResult, Fleet, FleetVehicle } from '../types';
 
-/** A refusal from the server. The message is written for the person using the app. */
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -14,21 +11,18 @@ async function readJson(res: Response): Promise<any> {
   try {
     return await res.json();
   } catch {
-    return null; // Non-JSON body; apiError falls back to a generic message.
+    return null;
   }
 }
 
-/** Sent by the server with every refusal of the whole fleet session (suspended, unknown or no fleet). */
 export const FLEET_REFUSED_CODE = 'FLEET_REFUSED';
 
-/** The server's message when this response refuses the fleet session; null for anything else, including an ordinary 403. */
 export function fleetRefusalMessage(status: number, data: any): string | null {
   return status === 403 && data?.code === FLEET_REFUSED_CODE && typeof data.error === 'string' ? data.error : null;
 }
 
 let fleetRefusalListener: ((message: string) => void) | null = null;
 
-/** The app registers here to replace the dashboard with the refused view. Returns an unsubscribe function. */
 export function onFleetRefused(listener: (message: string) => void): () => void {
   fleetRefusalListener = listener;
   return () => {
@@ -36,19 +30,16 @@ export function onFleetRefused(listener: (message: string) => void): () => void 
   };
 }
 
-// Bumped on every sign-in and sign-out, so a refusal answering an earlier session's request is ignored
 let fleetSession = 0;
 
 export function beginFleetSession(): void {
   fleetSession += 1;
 }
 
-/** Capture this before a request and hand it to reportIfFleetRefused with the response. */
 export function currentFleetSession(): number {
   return fleetSession;
 }
 
-/** Reports a fleet refusal to the app, unless the session changed since `session`. True when it was reported. */
 function noteFleetRefusal(status: number, data: any, session: number): boolean {
   const message = fleetRefusalMessage(status, data);
   if (message === null || session !== fleetSession) return false;
@@ -56,7 +47,6 @@ function noteFleetRefusal(status: number, data: any, session: number): boolean {
   return true;
 }
 
-/** For callers that use fetch directly; `session` comes from currentFleetSession() before the fetch. Leaves the body unread. */
 export async function reportIfFleetRefused(res: Response, session: number): Promise<boolean> {
   if (res.status !== 403) return false;
   return noteFleetRefusal(res.status, await readJson(res.clone()), session);
@@ -88,17 +78,12 @@ export async function fetchFleet(): Promise<FleetVehicle[]> {
 
 export type FleetLoadFailure = { message?: string; canRetry: boolean; needsSignOut: boolean };
 
-/**
- * No message means the server was never reached. A refused session is offered Sign out; every
- * other failure is offered Retry, so the person is never left without a way forward.
- */
 export function describeFleetLoadFailure(err: unknown): FleetLoadFailure {
   if (!(err instanceof ApiError)) return { canRetry: true, needsSignOut: false };
   const needsSignOut = err.status === 401 || err.status === 403;
   return { message: err.message, canRetry: !needsSignOut, needsSignOut };
 }
 
-/** True when data survives a restart. Vercel without Upstash reports "memory". */
 export async function isStoragePersistent(): Promise<boolean> {
   try {
     const res = await fetch('/api/storage-status');
@@ -113,10 +98,8 @@ export function saveVehicle(vehicle: FleetVehicle): Promise<void> {
   return post('/api/vehicles', vehicle);
 }
 
-// Repeat scans of an unchanged vehicle shouldn't fill the history with identical records.
 const lastDiagnostic = new Map<string, string>();
 
-/** Vehicle IDs are only unique within a fleet, so this is forgotten whenever the fleet or user changes. */
 export function clearDiagnosticHistory(): void {
   lastDiagnostic.clear();
 }

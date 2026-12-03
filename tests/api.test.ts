@@ -2,8 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import app from '../server';
 
-// Each request gets its own client IP so the per-IP rate limiter does not interfere,
-// except in the rate-limit test, which deliberately reuses one.
 let ipCounter = 10;
 const nextIp = () => `10.0.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
 const call = (agent: ReturnType<typeof request.agent>) => ({
@@ -152,7 +150,6 @@ describe('authorisation', () => {
     const ok = await call(mgr).post('/api/auth/accounts', body);
     expect(ok.status).toBe(201);
     expect(ok.body.temporaryPassword).toBeTruthy();
-    // the new account can sign in with the temporary password, but is not the approver
     const fresh = await request(app).post('/api/auth/login').set('X-Forwarded-For', nextIp()).send({ identifier: body.email, password: ok.body.temporaryPassword });
     expect(fresh.status).toBe(200);
     expect(fresh.body.user.role).toBe('technician');
@@ -275,7 +272,6 @@ describe('password reset', () => {
     expect(good.status).toBe(200);
     const token = good.body.resetToken as string;
 
-    // the same code cannot be used twice
     const again = await request(app).post('/api/auth/verify-otp').set('X-Forwarded-For', nextIp()).send({ identifier: 'dispatch', code: otp });
     expect(again.status).toBe(400);
 
@@ -288,7 +284,7 @@ describe('password reset', () => {
     const reuse = await request(app).post('/api/auth/reset-password').set('X-Forwarded-For', nextIp()).send({ resetToken: token, newPassword: 'Another9Pass1' });
     expect(reuse.status).toBe(400);
 
-    expect((await call(victim).get('/api/auth/me')).body.user).toBeNull(); // old session revoked
+    expect((await call(victim).get('/api/auth/me')).body.user).toBeNull();
     const relog = await request(app).post('/api/auth/login').set('X-Forwarded-For', nextIp()).send({ identifier: 'dispatch', password: 'Brand9NewPass' });
     expect(relog.status).toBe(200);
   });
@@ -326,7 +322,6 @@ describe('password reset', () => {
     expect(known.body).toEqual(unknown.body);
     expect(JSON.stringify(known.body)).not.toMatch(/radio callsign|diesel engine platform|recovery phrase/);
 
-    // The signed-in owner still sees their own questions (the setup screen relies on it), and nobody else's.
     const own = await call(tech).post('/api/auth/security-questions', { identifier: 'tech' });
     expect(own.body.questions).toEqual([custom.q1, custom.q2, custom.q3]);
     const other = await call(dev).post('/api/auth/security-questions', { identifier: 'tech' });
@@ -341,7 +336,6 @@ describe('abuse protection', () => {
       last = await request(app).post('/api/auth/login').set('X-Forwarded-For', nextIp()).send({ identifier: 'director', password: `wrong-${i}` });
     }
     expect(last.status).toBe(429);
-    // even the right password is refused while locked
     const right = await request(app).post('/api/auth/login').set('X-Forwarded-For', nextIp()).send({ identifier: 'director', password: DEMO.director.pw });
     expect(right.status).toBe(429);
   });

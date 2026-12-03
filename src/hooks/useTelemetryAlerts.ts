@@ -8,7 +8,6 @@ export interface TelemetryAlert {
   message: string;
 }
 
-/** Made-up notifications for trying the bell in a demo fleet. They describe no real person or vehicle. */
 const SAMPLE_ALERTS: TelemetryAlert[] = [
   {
     id: 'sys_registration',
@@ -27,7 +26,6 @@ const SAMPLE_ALERTS: TelemetryAlert[] = [
 export function buildTelemetryAlerts(telemetry: TelemetryData, includeSamples: boolean): TelemetryAlert[] {
   const newAlerts: TelemetryAlert[] = includeSamples ? [...SAMPLE_ALERTS] : [];
 
-  // Coolant Temperature
   const coolantTemp = telemetry.coolant_temp_c ?? 90;
   if (coolantTemp >= 105) {
     newAlerts.push({
@@ -45,7 +43,6 @@ export function buildTelemetryAlerts(telemetry: TelemetryData, includeSamples: b
     });
   }
 
-  // Battery Voltage
   const voltage = telemetry.battery_voltage_v ?? 28.2;
   if (voltage < 23.5) {
     newAlerts.push({
@@ -70,7 +67,6 @@ export function buildTelemetryAlerts(telemetry: TelemetryData, includeSamples: b
     });
   }
 
-  // Engine RPM
   const rpm = telemetry.engine_rpm ?? 1450;
   if (rpm > 2100) {
     newAlerts.push({
@@ -81,7 +77,6 @@ export function buildTelemetryAlerts(telemetry: TelemetryData, includeSamples: b
     });
   }
 
-  // DPF Soot
   const soot = telemetry.soot_level_g ?? 24.5;
   if (soot >= 40.0) {
     newAlerts.push({
@@ -99,7 +94,6 @@ export function buildTelemetryAlerts(telemetry: TelemetryData, includeSamples: b
     });
   }
 
-  // Exhaust Temp
   const exhaust = telemetry.exhaust_temp_c ?? 320;
   if (exhaust >= 620) {
     newAlerts.push({
@@ -110,7 +104,6 @@ export function buildTelemetryAlerts(telemetry: TelemetryData, includeSamples: b
     });
   }
 
-  // NOx Emissions
   const nox = telemetry.nox_sensor_ppm ?? 150;
   if (nox >= 1000) {
     newAlerts.push({

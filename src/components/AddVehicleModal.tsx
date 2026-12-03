@@ -143,7 +143,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
 
   useBodyScrollLock(isOpen);
 
-  // The submit button is at the bottom of a long form, and the message is at the top
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [error]);
@@ -212,7 +211,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
     const corridor = CORRIDOR_PRESETS[selectedCorridorIndex] || CORRIDOR_PRESETS[0];
     const finalLocation = customLocation.trim() || corridor.location;
 
-    // Generate telemetry payload based on selected preset
     let initialTelemetry: TelemetryData;
     if (telemetryPreset === 'healthy') {
       initialTelemetry = {
@@ -241,7 +239,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
         battery_voltage_v: 24.8,
         exhaust_temp_c: 540,
         nox_sensor_ppm: 780,
-        active_dtc_codes: ['P2463'], // DPF Soot Accumulation warning
+        active_dtc_codes: ['P2463'],
         soot_level_g: 27.5,
         speed_kmh: 68,
         speed_mph: 42,
@@ -255,14 +253,13 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
         def_level_pct: 42,
       };
     } else {
-      // Critical fault
       initialTelemetry = {
         engine_load_pct: 88,
         coolant_temp_c: 106,
         battery_voltage_v: 23.4,
         exhaust_temp_c: 640,
         nox_sensor_ppm: 1350,
-        active_dtc_codes: ['P244B-00', 'P2202'], // DPF Differential Pressure & NOx
+        active_dtc_codes: ['P244B-00', 'P2202'],
         soot_level_g: 34.2,
         speed_kmh: 52,
         speed_mph: 32,
@@ -324,7 +321,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl text-slate-100 max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-3xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shadow-inner">
@@ -347,7 +343,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
           </button>
         </div>
 
-        {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
           {error && (
             <div ref={errorRef} role="alert" className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono flex items-center gap-2">
@@ -356,7 +351,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           )}
 
-          {/* Core Identification */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">
@@ -392,7 +386,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           </div>
 
-          {/* Make, Model & Year */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-300 mb-1">
@@ -429,7 +422,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           </div>
 
-          {/* VIN & Driver */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -471,7 +463,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           </div>
 
-          {/* Engine Hours & Starting Corridor */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">
@@ -508,7 +499,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           </div>
 
-          {/* Location & GPS Preview */}
           <div className="p-3.5 rounded-3xl bg-slate-950/70 border border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
@@ -555,7 +545,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           </div>
 
-          {/* Starting Telemetry State */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
               Starting Telemetric State Baseline
@@ -617,7 +606,6 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({
             </div>
           </div>
 
-          {/* Footer Submit Button */}
           <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
             <button
               type="button"

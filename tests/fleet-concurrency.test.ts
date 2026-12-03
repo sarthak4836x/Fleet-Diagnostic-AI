@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-// A shared store like Upstash: reads answer at once and every write lands 50 ms after it is sent,
-// so two changes made at the same moment both read before either has written.
 vi.mock('../server/kvStore', () => {
   const data = new Map<string, string>();
   const sets = new Map<string, Set<string>>();

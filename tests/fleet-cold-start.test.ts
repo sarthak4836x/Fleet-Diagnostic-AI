@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-// One store shared by every module reset in this file, so a reset behaves like a new instance
-// (a cold start) reading the same Redis, as in a rolling deploy or a rollback.
 const shared = vi.hoisted(() => ({ kv: null as any }));
 vi.mock('../server/kvStore', async () => {
   const actual = await vi.importActual<typeof import('../server/kvStore')>('../server/kvStore');
@@ -9,7 +7,6 @@ vi.mock('../server/kvStore', async () => {
   return { ...actual, kv: shared.kv };
 });
 
-/** The shared store (importing the mocked module creates it on first use). */
 async function store() {
   return (await import('../server/kvStore')).kv;
 }
@@ -35,18 +32,16 @@ describe('fleets written to the old list after migration', () => {
     await (await store()).set(OLD_FLEETS, [fleet('flt_c0ld01', 'First Co', 'suspended')]);
     const first = await coldStart();
     expect((await first.getFleets()).map((f) => f.id)).toEqual(['flt_demo', 'flt_c0ld01']);
-    await first.setFleetStatus('flt_c0ld01', 'active'); // changed in v2 after migration
+    await first.setFleetStatus('flt_c0ld01', 'active');
 
-    // An instance still running the old code (rolling deploy or rollback) adds a fleet to v1 only.
     await (await store()).set(OLD_FLEETS, [fleet('flt_c0ld01', 'First Co', 'suspended'), fleet('flt_c0ld02', 'Second Co')]);
-    // The same instance does not look again; it re-checks once per cold start.
     expect((await first.getFleets()).map((f) => f.id)).toEqual(['flt_demo', 'flt_c0ld01']);
 
     const second = await coldStart();
     expect((await second.getFleets()).map((f) => f.id)).toEqual(['flt_demo', 'flt_c0ld01', 'flt_c0ld02']);
     expect((await second.getFleet('flt_c0ld02'))?.name).toBe('Second Co');
-    expect((await second.getFleet('flt_c0ld01'))?.status).toBe('active'); // not overwritten from v1
-    expect(await (await store()).get(OLD_FLEETS)).toHaveLength(2); // v1 is still never written
+    expect((await second.getFleet('flt_c0ld01'))?.status).toBe('active');
+    expect(await (await store()).get(OLD_FLEETS)).toHaveLength(2);
   });
 
   it('a corrupt old list after migration is logged, not fatal', async () => {
@@ -61,7 +56,6 @@ describe('fleets written to the old list after migration', () => {
     const kv = await store();
     const realGet = kv.get.bind(kv);
     let oldListReads = 0;
-    // The old list cannot be read at all (not JSON, wrong Redis type, or the store call failing).
     vi.spyOn(kv, 'get').mockImplementation(((key: string) => {
       if (key !== OLD_FLEETS) return realGet(key);
       oldListReads += 1;
@@ -81,7 +75,7 @@ describe('fleets written to the old list after migration', () => {
       .send({ identifier: 'director', password: 'Test-director-1' });
     expect(signIn.status).toBe(200);
     await fleets.getFleets();
-    expect(oldListReads).toBe(1); // done for this process, not retried on every request
+    expect(oldListReads).toBe(1);
     expect(warn.mock.calls.some(([m]) => String(m).includes('may be missing'))).toBe(true);
   });
 });

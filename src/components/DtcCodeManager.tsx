@@ -59,7 +59,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
 
   const selectedDef = selectedCode ? DTC_DATABASE[selectedCode] : null;
 
-  // Filter available DTC keys for quick add
   const filteredQuickCodes = Object.keys(DTC_DATABASE).filter((code) => {
     const def = DTC_DATABASE[code];
     const isTata = def?.title.startsWith('[Tata BSVI]') || code.includes('-');
@@ -82,7 +81,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Tata Motors Manual Button */}
           <button
             onClick={() => setShowTataModal(true)}
             className="text-xs px-3 py-1.5 rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/40 flex items-center gap-1.5 transition-colors font-medium"
@@ -113,7 +111,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
         </div>
       </div>
 
-      {/* Clear Success Feedback Banner */}
       {clearMessage && (
         <div className="mb-3.5 p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between animate-in fade-in">
           <div className="flex items-center gap-2">
@@ -129,7 +126,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
         </div>
       )}
 
-      {/* Quick Add Menu */}
       {showAddMenu && (
         <div className="mb-4 p-4 bg-slate-950 rounded-3xl border border-slate-800 space-y-3 animate-in fade-in duration-150">
           <div className="flex items-center gap-2">
@@ -207,9 +203,7 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
         </div>
       )}
 
-      {/* Codes Chips and Selected Code Detail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left column: List of active chips */}
         <div className="lg:col-span-5 space-y-2">
           {activeCodes.length === 0 ? (
             <div className="p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-center text-xs text-emerald-400">
@@ -277,7 +271,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
           )}
         </div>
 
-        {/* Right column: Detailed breakdown of selected code */}
         <div className="lg:col-span-7 bg-slate-950/70 border border-slate-800 rounded-3xl p-4 min-h-[220px] flex flex-col justify-between">
           {selectedDef ? (
             <div className="space-y-3">
@@ -324,7 +317,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
                 </div>
               )}
 
-              {/* Checkpoints & Step by step diagnostic specs */}
               {selectedDef.checkpoints && selectedDef.checkpoints.length > 0 && (
                 <div className="p-2.5 bg-slate-900/90 border border-slate-800 rounded-2xl">
                   <span className="text-[10px] font-semibold text-emerald-400 uppercase font-mono block mb-1.5 flex items-center gap-1">
@@ -402,7 +394,6 @@ export const DtcCodeManager: React.FC<DtcCodeManagerProps> = ({
         </div>
       </div>
 
-      {/* Tata Motors DTC Troubleshooting Manual Modal */}
       <TataMotorsDtcModal
         isOpen={showTataModal}
         onClose={() => setShowTataModal(false)}

@@ -1,21 +1,13 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
-// One end-to-end pass over the paths that have broken before: sample data leaking to a customer,
-// adding a vehicle and scanning it, switching operators, and suspending a fleet.
-// The scenarios share state (the fleet and owner created in step 2), so they run in order.
-
 const DEV = { id: 'sarthak', password: 'Test-developer-1' };
 const DIRECTOR = { id: 'director', email: 'm.vance@fleetdiag-logistics.com', password: 'Test-director-1' };
-// A retry runs in a fresh worker against the same server, so each attempt needs its own fleet
-// and owner: re-creating the same owner would be refused as a duplicate.
 const RUN = Date.now().toString(36);
 const OWNER_EMAIL = `asha-${RUN}@acme.example`;
 const FLEET_NAME = `Acme Haulage ${RUN}`;
 const VEHICLE_ID = 'ACME-001';
 const SUSPENDED = 'This fleet has been suspended.';
 
-// Samples the page text every 50 ms while sampling is on, and records any sample-truck id it sees.
-// Catches sample data that flashes up and disappears before an assertion could look at it.
 const SAMPLER = `(() => {
   if (window.__sampler) return;
   window.__sampler = 1;
@@ -55,7 +47,6 @@ async function signIn(page: Page, id: string, password: string) {
   await expect(page.locator('#welcome-login-identifier')).toHaveCount(0);
 }
 
-// Visible text only: the vehicle picker also holds the ids in hidden <option> elements.
 async function expectShows(page: Page, text: string | RegExp) {
   await expect(page.locator('body')).toContainText(text, { useInnerText: true });
 }
@@ -71,8 +62,6 @@ async function openFleets(page: Page) {
   return dialog;
 }
 
-// The demo-role shortcuts (and the "Custom Credentials" toggle beside them) are shown only to
-// someone signed in to the demo fleet; a customer goes straight to the credentials form.
 async function switchOperator(page: Page, email: string, password: string, fromDemoFleet: boolean) {
   await page.locator('[aria-label="Account menu"]:visible').first().click();
   await page.locator('button:visible', { hasText: 'Switch Operator' }).first().click();
@@ -146,7 +135,6 @@ test.describe.serial('smoke', () => {
       return JSON.parse(sessionStorage.getItem('__hits') || '[]');
     });
     expect(hits, 'sample-truck ids seen by the owner').toEqual([]);
-    // Hidden text too (for example <option> elements), which the sampler cannot see.
     await expect(owner.locator('body')).not.toContainText('TATA-');
   });
 
