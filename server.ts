@@ -314,6 +314,12 @@ export const authRateLimiter = createRateLimiter({
   bucketName: "auth_service",
 });
 
+export const generalApiRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 300,
+  bucketName: "api_general",
+});
+
 export const pythonEngineRateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 40,
@@ -934,6 +940,7 @@ app.use(securityHeadersMiddleware);
 app.use(sameOriginGuard);
 app.use(express.json({ limit: "100kb" }));
 app.use(payloadSanitizationMiddleware);
+app.use("/api", generalApiRateLimiter);
 app.use(apiAuthGate);
 const requireDeveloper = requirePermission("developer_console", logSecurityEvent);
 if (!IS_VERCEL) {
