@@ -3,7 +3,7 @@
 ## 1. Architecture
 Browsers never talk to a database. Every read and write goes through the Express API, which requires a signed session cookie for everything except sign-in, password reset and the health check. Data is stored server-side in Upstash Redis on Vercel, or in JSON files under `data/` on a local run.
 
-Firestore is no longer used. `firestore.rules` denies all access, so the old database can't be read or changed from a browser once those rules are published.
+FleetDiag AI does not use Firebase or Firestore.
 
 ## 2. Data Invariants
 Enforced by `validateVehiclePayload` and the record checks in `server.ts`:
